@@ -207,6 +207,9 @@ public class MainActivity extends Activity {
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        clampLight = clampLightView(16);                  // Volume Clamping on: a red light, always on the first row
+        clampLight.setOnClickListener(v -> chooseClamp());
+        bar.addView(clampLight);
         updateButton = button("Update FM-1", v -> confirmUpdate());
         updateButton.setVisibility(View.GONE);
         bar.addView(updateButton);
@@ -322,6 +325,10 @@ public class MainActivity extends Activity {
         });
         labelsOf.put(lightsButton, new String[] {"Lights"});
         bar.addView(lightsButton);
+        clampButton = button("Volume clamping: OFF", v -> chooseClamp());   // only with a firmware that has it
+        labelsOf.put(clampButton, new String[] {"Volume clamping: 95%"});
+        clampButton.setVisibility(View.GONE);
+        bar.addView(clampButton);
         bar.addView(button("Spyglass", v -> setGlass(glass == null)));
         lookButton = button(look.label, v -> nextLook());
         bar.addView(lookButton);
@@ -375,6 +382,11 @@ public class MainActivity extends Activity {
         // Always a way back on the hidden mirror's black screen.
         showMirror = button("Show mirror", v -> setMirror(true));
         stage.addView(showMirror, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.BOTTOM));
+        clampBadge = clampLightView(20);                  // the red light in full screen (no bar), top left, always in sight
+        clampBadge.setBackgroundColor(0xcc000000);
+        FrameLayout.LayoutParams cbl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        cbl.setMargins(dp(8), dp(8), 0, 0);
+        stage.addView(clampBadge, cbl);
         showMirrors();
         panelScroll = new ScrollView(this);
         panelScroll.setBackgroundColor(BG);
@@ -692,6 +704,10 @@ public class MainActivity extends Activity {
                     baseOn = false;
                     Fm1Base.panel.clear(); // a new link: its lights and remote found again
                     screenSince = 0;
+                    volClamp = VolClamp.UNKNOWN;   // (asked again once its screen comes)
+                    clampAsked = 0;
+                    clampAskedAt = 0;
+                    main.post(this::showClamp);
                     Fm1Base.lights = null;
                     panelView.setLights(null);
                     baseAsked = 0;
@@ -734,6 +750,13 @@ public class MainActivity extends Activity {
                     if (!askedInfo && now - opened > 4000) {
                         askedInfo = true;
                         l.send(Codec.ASK_INFO);
+                    }
+                    // Volume Clamping: asked of our Big Screen builds once the screen comes, 5 times 2 s apart, then
+                    // never (a firmware without it doesn't answer and gets no control)
+                    if (volClamp == VolClamp.UNKNOWN && !baseOn && screenSince != 0 && clampAsked < 5 && now - clampAskedAt >= 2000) {
+                        clampAsked++;
+                        clampAskedAt = now;
+                        l.send(VolClamp.ASK);
                     }
                     // Charles Vestal's mirror (fm1-base firmware): asked three times; once it answers, kept on every
                     // 2 s (it stops after 6), and the whole screen again when the app comes back to the front.
@@ -1459,6 +1482,12 @@ public class MainActivity extends Activity {
 
     // ---- BIG SCREEN BIRDS OF THE WORLD (Birds.java): REAL recordings, and Upload bird song (YOUR BIRD)
     private Button birdsButton;
+    /** Volume Clamping (VolClamp.java), once our SLOOP Big Screen build answered: OFF (0) or 10..99 %; UNKNOWN: no control. */
+    private volatile int volClamp = VolClamp.UNKNOWN;
+    private int clampAsked;
+    private long clampAskedAt;
+    private Button clampButton;
+    private TextView clampLight, clampBadge;
     private static final int REQ_BIRD = 4711;
     private void pickBird() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -1512,6 +1541,12 @@ public class MainActivity extends Activity {
         int st = Birds.reply(m);
         if (st >= 0) {
             birdsSay(st == 0 ? "Saved on the FM-1: YOUR BIRD (OCT+ after #27)" : st == 1 ? "It didn't arrive whole: upload it again" : "The FM-1 couldn't save it");
+            return;
+        }
+        int vc = VolClamp.answer(m);                  // Volume Clamping: the answer, and again whenever it changes
+        if (vc != VolClamp.UNKNOWN) {
+            volClamp = vc;
+            main.post(this::showClamp);
             return;
         }
         Panel.Lights lit = Panel.lights(m);
@@ -2378,6 +2413,85 @@ public class MainActivity extends Activity {
         return known && link != null && !baseOn && t != 0 && System.currentTimeMillis() - t > 5000 && !panelView.hasLights();
     }
 
+    /** A red light: "Volume clamping on: 33%" (the FM-1's PLAY glows red too). */
+    private TextView clampLightView(float size) {
+        TextView t = text("", size, Color.WHITE);
+        t.setSingleLine(true);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setCompoundDrawablePadding(dp(8));
+        t.setPadding(dp(8), dp(4), dp(10), dp(4));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
+        dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        dot.setColor(0xffeb1e1e);
+        dot.setStroke(dp(3), 0x66ff2828);                 // the glow
+        dot.setSize(dp(size), dp(size));
+        t.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
+        t.setClickable(true);
+        t.setFocusable(true);
+        t.setVisibility(View.GONE);
+        return t;
+    }
+
+    /** Volume Clamping as the FM-1 said it: the menu (only when the firmware has it), the red light, PLAY red. */
+    private void showClamp() {
+        if (clampButton == null) return;
+        int v = volClamp;
+        boolean on = v >= 10;
+        clampButton.setVisibility(v == VolClamp.UNKNOWN ? View.GONE : View.VISIBLE);
+        clampButton.setText("Volume clamping: " + VolClamp.name(v));
+        String text = "Volume clamping on: " + v + "%";
+        clampLight.setText(text);
+        clampLight.setContentDescription(text);
+        clampLight.setVisibility(on && !full ? View.VISIBLE : View.GONE);
+        clampBadge.setText(text);
+        clampBadge.setContentDescription(text);
+        clampBadge.setVisibility(on && full ? View.VISIBLE : View.GONE);
+        if (on && full) clampBadge.bringToFront();
+        if (panelView != null && panelView.playRed != on) {
+            panelView.playRed = on;
+            panelView.invalidate();
+        }
+    }
+
+    /** The Volume clamping menu: OFF, 10 %..95 % in fives (and the FM-1's own value if it's another, e.g. 33 %). */
+    private void chooseClamp() {
+        int cur = volClamp;
+        if (cur == VolClamp.UNKNOWN) return;
+        java.util.List<Integer> vals = new java.util.ArrayList<>();
+        vals.add(VolClamp.OFF);
+        boolean listed = cur == VolClamp.OFF;
+        for (int c : VolClamp.choices()) {
+            if (!listed && cur < c) {
+                vals.add(cur);
+                listed = true;
+            }
+            if (c == cur) listed = true;
+            vals.add(c);
+        }
+        if (!listed) vals.add(cur);
+        String[] labels = new String[vals.size()];
+        int at = 0;
+        for (int i = 0; i < labels.length; i++) {
+            int x = vals.get(i);
+            labels[i] = x == VolClamp.OFF ? "OFF (as loud as MASTER goes)" : "Never louder than " + x + "%";
+            if (x == cur) at = i;
+        }
+        dialog().setTitle("Volume clamping (now " + VolClamp.name(cur) + ")")
+                .setSingleChoiceItems(labels, at, (d, w) -> {
+                    d.dismiss();
+                    Fm1Port l = link;
+                    if (l == null) return;
+                    try {
+                        l.send(VolClamp.set(vals.get(w)));   // (the FM-1 answers: the light follows its answer)
+                    } catch (IOException e) {
+                        Toast.makeText(this, "Couldn't reach the FM-1", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     /** The strip and the knobs, as their buttons say. */
     private void showPanel() {
         knobsButton.setText("Knobs");
@@ -2699,6 +2813,7 @@ public class MainActivity extends Activity {
         barAsleep = false;
         bar.setVisibility(on ? View.GONE : View.VISIBLE);
         bar2.setVisibility(on || bar2.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+        showClamp();
         if (on) main.removeCallbacks(sleepBar);
         else wakeBar();
         if (android.os.Build.VERSION.SDK_INT < 30) {

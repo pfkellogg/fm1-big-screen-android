@@ -44,6 +44,24 @@ It stays on: on when you closed the app, on again when you open it (1.6.28). Wit
 and speed; otherwise in the device's voice. The words are found by Google's ML Kit text recognition, built into the
 app: on the device, nothing sent anywhere, no Google Play needed (it works on a Fire Stick).
 
+### Volume Clamping: kids can't blast it (new in 1.6.30)
+
+The FM-1 is loud, and its MASTER knob is easy to turn all the way up. **Volume Clamping** sets a top limit: MASTER's
+whole travel is spread over 0 up to the limit, so the FM-1 is never louder than that, whoever turns the knob. It's kept
+on the FM-1 itself, so it stays after a power-off and with nothing plugged in.
+
+- **From the app:** the **Volume clamping** button in the bar: **OFF**, or **10%** to **95%** in steps of 5. It only
+  shows when the FM-1's firmware has Volume Clamping.
+- **On the FM-1:** hold **ENV + LFO** for a second, then turn **MASTER**: the screen shows **VOL CLAMP nn%**; let go to
+  set it. MASTER all the way up turns it **OFF**.
+- **A red light:** while it's on, the app shows a red **"Volume clamping on: nn%"** (top left in full screen), and the
+  FM-1's **PLAY** button glows dim red (drawn red on the Lights strip too). Change it on the FM-1 and the app follows.
+- **Firmware needed:** our [SLOOP Big Screen build](https://aikellogg.com/#/bigscreen-fws) with Volume Clamping
+  (SLOOP 2.8.5 by isod89; Volume Clamping is our addition). It caps the speaker and the 3.5 mm output, not the USB
+  audio stream.
+
+Video: [Volume Clamping: Kids Can't Blast It](https://youtu.be/Mkve1UoV2so)
+
 ### Birds of the World (new in 1.6.29)
 
 For the free [BIG SCREEN BIRDS OF THE WORLD](https://aikellogg.com/birds/) firmware (27 bird songs traced from real

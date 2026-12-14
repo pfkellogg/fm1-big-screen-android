@@ -102,6 +102,8 @@ final class Panel {
 
     static class PanelView extends View {
         boolean showLights = true, showKnobs = true;
+        /** Volume Clamping on: PLAY drawn red when it isn't lit, as the FM-1's PLAY glows red. */
+        boolean playRed;
         /** Knobs over the FM-1's screen's empty sides (landscape: 4 down each side; portrait: a row below it), never
          *  taking room from the screen; touches elsewhere go through to the screen. */
         boolean overlay;
@@ -391,9 +393,10 @@ final class Panel {
                     int id = BUTTON_ROW[j];
                     boolean on = (l.btns >> id & 1) == 1 || isHeld(id), dim = (l.glowBtns >> id & 1) == 1;
                     RectF b = buttonRect(j);
-                    paint.setColor(on ? 0xffffd678 : dim ? 0xff69552d : 0xff2d2d2d);
+                    boolean red = playRed && id == 12 && !on;
+                    paint.setColor(red ? 0xffaa1919 : on ? 0xffffd678 : dim ? 0xff69552d : 0xff2d2d2d);
                     c.drawRoundRect(b, 6 * dp, 6 * dp, paint);
-                    paint.setColor(on ? 0xff000000 : 0xffaaaaaa);
+                    paint.setColor(on ? 0xff000000 : red ? 0xffffffff : 0xffaaaaaa);
                     c.drawText(BUTTONS[id], b.centerX(), b.centerY() + 4 * dp, paint);
                 }
                 for (int pass = 0; pass < 2; pass++) // white keys, then black over them
