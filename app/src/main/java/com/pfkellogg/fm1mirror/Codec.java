@@ -227,7 +227,8 @@ final class Codec {
             // The FM-1 draws light text on black: lift anything that isn't background to full strength.
             int lit = (int) (Math.min(1f, luma * 1.6f) * 255f);
             switch (this) {
-                case BRIGHT: return lift(bright(p[0]), bright(p[1]), bright(p[2]));
+                // a near-black (PERF-1's graph fill 0,8,8, a faint grid) is background: kept, never lifted to grey
+                case BRIGHT: if (luma <= 0.06f) return argb(p[0], p[1], p[2]); return lift(bright(p[0]), bright(p[1]), bright(p[2]));
                 case YELLOW: return argb(lit, lit, 0);
                 case WHITE: return argb(lit, lit, lit);
                 case INVERTED: return argb(255 - lit, 255 - lit, 255 - lit);
