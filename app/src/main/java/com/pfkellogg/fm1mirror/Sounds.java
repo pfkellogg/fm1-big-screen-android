@@ -115,7 +115,14 @@ final class Sounds {
     static void download(Context ctx, Pack p) throws IOException {
         byte[] zip = get(p.url);
         if (!p.sha256.isEmpty() && !p.sha256.equalsIgnoreCase(sha256(zip))) throw new IOException("the download was damaged");
-        File tmp = new File(new File(ctx.getFilesDir(), "sounds"), p.id + ".part");
+        installZip(ctx, p.id, zip);
+        Log.i(TAG, "sounds: " + p.id + " downloaded (" + zip.length + " bytes)");
+    }
+
+    /** A sound's zip into place: its 35 strips (043.flac .. 077.flac), from anywhere in the zip. Under 35, nothing
+     *  changes. Used for downloads and for a file the person picks (Sample Maker on aikellogg.com makes them). */
+    static void installZip(Context ctx, String id, byte[] zip) throws IOException {
+        File tmp = new File(new File(ctx.getFilesDir(), "sounds"), id + ".part");
         deleteAll(tmp);
         if (!tmp.mkdirs()) throw new IOException("no room for it");
         int n = 0;
@@ -136,10 +143,19 @@ final class Sounds {
             deleteAll(tmp);
             throw new IOException("the sound was incomplete (" + n + " of 35 strips)");
         }
-        File dest = dir(ctx, p.id);
+        File dest = dir(ctx, id);
         deleteAll(dest);
         if (!tmp.renameTo(dest)) throw new IOException("it couldn't be put in place");
-        Log.i(TAG, "sounds: " + p.id + " downloaded (" + zip.length + " bytes)");
+    }
+
+    /** The id a sound's file name gives, as the desktop app reads it: mellotron-myflute.zip, mellotron-myflute (1).zip
+     *  -> "myflute"; null when nothing usable is left. */
+    static String idFromFileName(String name) {
+        if (name == null) return null;
+        String n = name.toLowerCase(java.util.Locale.US).replaceAll("\\.zip$", "");
+        if (n.startsWith("mellotron-")) n = n.substring("mellotron-".length());
+        n = n.split("[ (.]")[0].replaceAll("-v[0-9]+$", "").replaceAll("[^a-z0-9_-]", "");
+        return n.isEmpty() ? null : n;
     }
 
     static void remove(Context ctx, String id) {

@@ -1454,7 +1454,42 @@ public class MainActivity extends Activity {
 
     // ---- BIG SCREEN BIRDS OF THE WORLD (Birds.java): REAL recordings, and Upload bird song (YOUR BIRD)
     private Button birdsButton;
-    private static final int REQ_BIRD = 4711;
+    private static final int REQ_BIRD = 4711, REQ_SOUND = 4712;
+    /** A sound file made with Sample Maker (aikellogg.com/#/sample-maker) or any mellotron-<id>.zip. */
+    private void pickSoundFile() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+        try { startActivityForResult(i, REQ_SOUND); } catch (Exception e) { birdsSay("This device has no file picker"); }
+    }
+    private void addSoundFile(Uri uri) {
+        new Thread(() -> {
+            String name = null;
+            try (android.database.Cursor c = getContentResolver().query(uri, new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst()) name = c.getString(0);
+            } catch (Exception ignored) { }
+            final String id = Sounds.idFromFileName(name);
+            if (id == null) { birdsSay("That file has no sound name: use the file Sample Maker made"); return; }
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                int r;
+                while ((r = in.read(buf)) > 0) {
+                    out.write(buf, 0, r);
+                    if (out.size() > (200 << 20)) throw new java.io.IOException("too big");
+                }
+                birdsSay("Adding " + id + "…");
+                Sounds.installZip(this, id, out.toByteArray());
+                main.post(() -> {
+                    setMellotron(id);                            // play it straight away
+                    android.widget.Toast.makeText(this, id + " is ready: pick it in the Sound menu", android.widget.Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                birdsSay("Couldn't add that sound (" + e.getMessage() + ")");
+            }
+        }, "Add sound").start();
+    }
     private void pickBird() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1467,6 +1502,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == REQ_SOUND && result == RESULT_OK && data != null && data.getData() != null) { addSoundFile(data.getData()); return; }
         if (code != REQ_BIRD || result != RESULT_OK || data == null || data.getData() == null) return;
         final Uri uri = data.getData();
         new Thread(() -> {
@@ -2277,6 +2313,8 @@ public class MainActivity extends Activity {
                 acts.add(null);
             }
         }
+        labels.add(0, "Add a sound from a file (Sample Maker, aikellogg.com)");   // mellotron-<id>.zip: 35 FLAC strips
+        acts.add(0, this::pickSoundFile);
         if (Rich.supported()) {                                          // Rich sounds: GeneralUser GS, 32 MB (Rich.java)
             labels.add(0, Rich.downloaded(this) ? "Rich sounds, 128 instruments  (downloaded: tap to remove)"
                     : "Rich sounds, 128 instruments  (download, 32 MB)");
