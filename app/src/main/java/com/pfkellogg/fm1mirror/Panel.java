@@ -3,11 +3,18 @@ package com.pfkellogg.fm1mirror;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.Build;
+import android.os.Bundle;
 import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 
 /**
  * Big Knobs and Key Lights (the same as the Mac app's src/knobs.rs), for players who can't see the FM-1's knobs and
@@ -28,6 +35,47 @@ final class Panel {
     static final String[] NAMES = {"SELECT", "ALGORITHM", "KNOB 1", "KNOB 2", "KNOB 3", "KNOB 4", "PRESETS", "MASTER"};
     static final String[] BUTTONS = {"OCT-", "OCT+", "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"};
     private static final int[] BUTTON_ROW = {0, 1, 8, 6, 3, 4, 5, 2, 7, 10, 11, 9, 13, 12};
+    /** What each knob and button does (the Mac app's KNOB_TIPS / BUTTON_TIPS, the same words), translated with
+     *  I18n.tr: a mouse's hover tooltip and what TalkBack says. The printed names stay as they are; KNOB 1..4 change
+     *  with the page (and the firmware), so they're said in general. */
+    static final String[] KNOB_TIPS = {
+            "SELECT: turns the page or moves along the choices",
+            "ALGORITHM: the FM algorithm (how the operators connect)",
+            "KNOB 1: the first of four knobs; what it changes depends on the page shown",
+            "KNOB 2: the second of four knobs; what it changes depends on the page shown",
+            "KNOB 3: the third of four knobs; what it changes depends on the page shown",
+            "KNOB 4: the fourth of four knobs; what it changes depends on the page shown",
+            "PRESETS: pick a sound",
+            "MASTER: master volume",
+    };
+    /** By button id, as BUTTONS. */
+    static final String[] BUTTON_TIPS = {
+            "OCT-: the keys an octave down",
+            "OCT+: the keys an octave up",
+            "FX: effects",
+            "SEL: select or confirm, as the screen says",
+            "ENV: the envelope (attack, decay, sustain, release)",
+            "LFO: the LFO, for vibrato and tremolo",
+            "EDIT: edit the sound",
+            "GLO: global settings",
+            "HOME: back to the main page",
+            "SAVE: save your changes",
+            "ARP: arpeggiator",
+            "SEQ: step sequencer",
+            "PLAY: start or stop",
+            "REC: record",
+    };
+    /** A virtual id (buttons 0..13 by id, knobs KNOB_ID + 0..7): its tip in the language in use. */
+    static String tip(int vid) {
+        return I18n.tr(vid >= KNOB_ID ? KNOB_TIPS[vid - KNOB_ID] : BUTTON_TIPS[vid]);
+    }
+    /** "MASTER: master volume" as TalkBack says it: "MASTER, master volume". */
+    static String spoken(int vid) {
+        String t = tip(vid);
+        int c = t.indexOf(':');
+        return c < 0 ? t : t.substring(0, c).trim() + ", " + t.substring(c + 1).trim();
+    }
+    static final int KNOB_ID = 100;
 
     /** The lights: lit and glowing, keys (27 bits) and buttons (14 bits). */
     static final class Lights {
@@ -131,6 +179,151 @@ final class Panel {
             dp = c.getResources().getDisplayMetrics().density;
             setFocusable(true);
             setOnFocusChangeListener((v, has) -> invalidate());
+        }
+
+        // ---- what each knob and button does: a mouse's tooltip (Android 8+), and TalkBack reads it (virtual views).
+        // A finger's long-press shows no tooltip (onTouchEvent is ours), so holding a key or button is as before.
+        private int tipShown = -1, hovered = -1, a11yFocus = -1;
+
+        /** The knob or button under (x, y) as a virtual id, or -1 (a piano key, or nothing). */
+        private int vidAt(float x, float y) {
+            int[] w = at(x, y);
+            if (w == null || (w[0] == 0 && w[1] >= 14) || (w[0] == 1 && !knobsShown())) return -1;
+            return w[0] == 1 ? KNOB_ID + w[1] : w[1];
+        }
+
+        private boolean knobsShown() {
+            return showKnobs && (!overlay || knobsFit());
+        }
+
+        private RectF vidRect(int vid) {
+            if (vid < KNOB_ID) {
+                for (int j = 0; j < 14; j++) if (BUTTON_ROW[j] == vid) return buttonRect(j);
+                return new RectF();
+            }
+            float[] ce = knobCentre(vid - KNOB_ID);
+            float rr = knobCell() * 0.5f;
+            return new RectF(ce[0] - rr, ce[1] - rr, ce[0] + rr, ce[1] + rr);
+        }
+
+        @Override
+        public boolean onHoverEvent(MotionEvent e) {
+            if (Build.VERSION.SDK_INT >= 26) {
+                int a = e.getActionMasked();
+                int vid = a == MotionEvent.ACTION_HOVER_EXIT ? -1 : vidAt(e.getX(), e.getY());
+                if (vid != tipShown) {             // a new one: the old tip goes, this one shows where the mouse is
+                    tipShown = vid;
+                    setTooltipText(null);
+                    if (vid >= 0) setTooltipText(tip(vid));
+                }
+            }
+            return super.onHoverEvent(e);
+        }
+
+        @Override
+        protected boolean dispatchHoverEvent(MotionEvent e) {
+            AccessibilityManager am = (AccessibilityManager) getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+            if (am == null || !am.isEnabled() || !am.isTouchExplorationEnabled()) return super.dispatchHoverEvent(e);
+            int a = e.getActionMasked();
+            int vid = a == MotionEvent.ACTION_HOVER_EXIT ? -1 : vidAt(e.getX(), e.getY());
+            if (vid != hovered) {
+                int was = hovered;
+                hovered = vid;
+                if (vid >= 0) a11yEvent(vid, AccessibilityEvent.TYPE_VIEW_HOVER_ENTER);
+                if (was >= 0) a11yEvent(was, AccessibilityEvent.TYPE_VIEW_HOVER_EXIT);
+            }
+            return vid >= 0 || super.dispatchHoverEvent(e);
+        }
+
+        private void a11yEvent(int vid, int type) {
+            AccessibilityManager am = (AccessibilityManager) getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+            if (am == null || !am.isEnabled() || getParent() == null) return;
+            AccessibilityEvent ev = AccessibilityEvent.obtain(type);
+            ev.setPackageName(getContext().getPackageName());
+            ev.setClassName(vid >= KNOB_ID ? "android.widget.SeekBar" : "android.widget.Button");
+            ev.setSource(this, vid);
+            ev.setEnabled(true);
+            ev.setContentDescription(spoken(vid));
+            getParent().requestSendAccessibilityEvent(this, ev);
+        }
+
+        private AccessibilityNodeProvider provider;
+
+        @Override
+        public AccessibilityNodeProvider getAccessibilityNodeProvider() {
+            if (provider == null) provider = new AccessibilityNodeProvider() {
+                @Override
+                public AccessibilityNodeInfo createAccessibilityNodeInfo(int vid) {
+                    if (vid == View.NO_ID) {
+                        AccessibilityNodeInfo host = AccessibilityNodeInfo.obtain(PanelView.this);
+                        onInitializeAccessibilityNodeInfo(host);
+                        if (showLights) for (int j = 0; j < 14; j++) host.addChild(PanelView.this, BUTTON_ROW[j]);
+                        if (knobsShown()) for (int i = 0; i < 8; i++) host.addChild(PanelView.this, KNOB_ID + i);
+                        return host;
+                    }
+                    boolean knob = vid >= KNOB_ID;
+                    if (knob ? vid >= KNOB_ID + 8 || !knobsShown() : vid < 0 || vid >= 14 || !showLights) return null;
+                    AccessibilityNodeInfo n = AccessibilityNodeInfo.obtain(PanelView.this, vid);
+                    n.setPackageName(getContext().getPackageName());
+                    n.setClassName(knob ? "android.widget.SeekBar" : "android.widget.Button");
+                    n.setParent(PanelView.this);
+                    n.setContentDescription(spoken(vid));
+                    RectF f = vidRect(vid);
+                    Rect b = new Rect(Math.round(f.left), Math.round(f.top), Math.round(f.right), Math.round(f.bottom));
+                    n.setBoundsInParent(b);
+                    int[] on = new int[2];
+                    getLocationOnScreen(on);
+                    b.offset(on[0], on[1]);
+                    n.setBoundsInScreen(b);
+                    n.setVisibleToUser(isShown());
+                    n.setEnabled(true);
+                    if (knob) {
+                        n.setScrollable(true);
+                        n.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+                        n.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+                    } else {
+                        n.setClickable(true);
+                        n.addAction(AccessibilityNodeInfo.ACTION_CLICK);
+                    }
+                    n.setAccessibilityFocused(a11yFocus == vid);
+                    n.addAction(a11yFocus == vid ? AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS
+                            : AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+                    return n;
+                }
+
+                @Override
+                public boolean performAction(int vid, int action, Bundle args) {
+                    if (vid == View.NO_ID) return performAccessibilityAction(action, args);
+                    switch (action) {
+                        case AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS:
+                            if (a11yFocus == vid) return false;
+                            a11yFocus = vid;
+                            a11yEvent(vid, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
+                            return true;
+                        case AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS:
+                            if (a11yFocus != vid) return false;
+                            a11yFocus = -1;
+                            a11yEvent(vid, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+                            return true;
+                        case AccessibilityNodeInfo.ACTION_CLICK:      // a button: pressed for a moment, as a tap
+                            if (vid >= KNOB_ID) return false;
+                            setHeld(vid, true);
+                            postDelayed(() -> { setHeld(vid, false); invalidate(); }, 150);
+                            invalidate();
+                            a11yEvent(vid, AccessibilityEvent.TYPE_VIEW_CLICKED);
+                            return true;
+                        case AccessibilityNodeInfo.ACTION_SCROLL_FORWARD:  // a knob: one click clockwise, or back
+                        case AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD:
+                            if (vid < KNOB_ID) return false;
+                            knob(vid - KNOB_ID, action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ? 12f : -12f);
+                            invalidate();
+                            return true;
+                        default:
+                            return false;
+                    }
+                }
+            };
+            return provider;
         }
 
         @Override
