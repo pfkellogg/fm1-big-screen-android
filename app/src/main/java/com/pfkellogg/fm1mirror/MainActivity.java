@@ -497,11 +497,12 @@ public class MainActivity extends Activity {
 
                 @Override
                 public void onDeviceRemoved(MidiDeviceInfo info) {
+                    if (info == null) { rescan = true; return; } // (some tablets send none: look again instead of crashing)
                     Fm1Port l = link;
                     if (l != null && l.info != null && l.info.getId() == info.getId()) lost = true;
-                    for (Extra e : extras) if (e.info.getId() == info.getId()) e.lost = true;
+                    for (Extra e : extras) if (e.info != null && e.info.getId() == info.getId()) e.lost = true;
                     MidiDevice b = ble;
-                    if (b != null && b.getInfo().getId() == info.getId()) dropBle();
+                    if (b != null && b.getInfo() != null && b.getInfo().getId() == info.getId()) dropBle();
                 }
             }, Fm1Port.callbacks());
             inputs = new Inputs(mm, () -> runOnUiThread(this::showPair));
