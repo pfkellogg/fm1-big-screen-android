@@ -246,7 +246,7 @@ final class Installer implements Runnable {
         } else {
             try (Link link = who.link) {
                 if (!Codec.isOpenFirmware(who.identity))
-                    throw new Failure("this FM-1 runs " + who.identity + ", not M-VAVE's Open firmware. Install that first (see Step 1).");
+                    throw new Failure(I18n.trf("this FM-1 runs {}, not M-VAVE's Open firmware. Install that first (see Step 1).", who.identity));
                 Codec.Capability c = capability(link.query(49, new byte[0], 1500));
                 if (c.state != 0) throw new Failure("the FM-1 is busy with another update");
                 if (c.build.equals(build)) return; // already there
@@ -275,7 +275,7 @@ final class Installer implements Runnable {
         try (Link link = back.link) {
             Codec.Capability c = capability(link.query(49, new byte[0], 1500));
             if (!c.build.equals(build) || c.state != 0)
-                throw new Failure("the FM-1 restarted, but on another build (" + c.build.substring(0, 16) + ") than expected");
+                throw new Failure(I18n.trf("the FM-1 restarted, but on another build ({}) than expected", c.build.substring(0, 16)));
         }
     }
 

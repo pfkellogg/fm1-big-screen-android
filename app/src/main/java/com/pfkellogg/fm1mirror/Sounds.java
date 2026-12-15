@@ -134,7 +134,7 @@ final class Sounds {
         }
         if (n < 35) {
             deleteAll(tmp);
-            throw new IOException("the sound was incomplete (" + n + " of 35 strips)");
+            throw new IOException(I18n.trf("the sound was incomplete ({} of 35 strips)", n));
         }
         File dest = dir(ctx, p.id);
         deleteAll(dest);
@@ -160,7 +160,7 @@ final class Sounds {
                 c.disconnect();
                 continue;
             }
-            if (code != 200) throw new IOException("the server said " + code);
+            if (code != 200) throw new IOException(I18n.trf("the server said {}", code));
             try (InputStream in = c.getInputStream()) {
                 java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
                 byte[] buf = new byte[65536];

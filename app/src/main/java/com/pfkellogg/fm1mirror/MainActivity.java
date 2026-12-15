@@ -1,5 +1,8 @@
 package com.pfkellogg.fm1mirror;
 
+import static com.pfkellogg.fm1mirror.I18n.tr;
+import static com.pfkellogg.fm1mirror.I18n.trf;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -170,6 +173,8 @@ public class MainActivity extends Activity {
     private final java.util.List<Button> movable = new java.util.ArrayList<>();
     private FrameLayout stage;
     private ScrollView panelScroll;
+    private Button spyglassButton, fullButton, staleGet;   // (kept to relabel them when the language changes)
+    private TextView staleText;
     private Button lookButton, keysButton, updateButton, mirrorButton, smoothButton, voiceButton, showMirror, mellotronButton;
     /** The built-in Mellotron while it's on: the FM-1's keys play it, out of this device's own sound. */
     private Mellotron mellotron;
@@ -185,6 +190,7 @@ public class MainActivity extends Activity {
         mm = (MidiManager) getSystemService(Context.MIDI_SERVICE); // (null where Android has no MIDI service)
         um = (android.hardware.usb.UsbManager) getSystemService(Context.USB_SERVICE);
         prefs = getSharedPreferences("mirror", MODE_PRIVATE);
+        I18n.set(prefs.getString("language", "auto"));   // the app's words: the device's language, or the one picked
         shSpeak = prefs.getBoolean("voice", false);         // the Voice button: off until turned on
         try {
             look = Codec.Look.valueOf(prefs.getString("look", "COLOR"));
@@ -210,7 +216,7 @@ public class MainActivity extends Activity {
         clampLight = clampLightView(16);                  // Volume Clamping on: a red light, always on the first row
         clampLight.setOnClickListener(v -> chooseClamp());
         bar.addView(clampLight);
-        updateButton = button("Update FM-1", v -> confirmUpdate());
+        updateButton = button(tr("Update FM-1"), v -> confirmUpdate());
         updateButton.setVisibility(View.GONE);
         bar.addView(updateButton);
         bleOff = prefs.getBoolean("bleOff", false);
@@ -232,8 +238,8 @@ public class MainActivity extends Activity {
         smoothButton = button("", v -> toggleSmooth());
         labelsOf.put(smoothButton, new String[] {"Smooth"});
         bar.addView(smoothButton);
-        speakButton = button("Speak", v -> toggleSpeak()); // reads the FM-1's screen out loud (V; R: all of it again)
-        speakButton.setContentDescription("Speak the screen");
+        speakButton = button(tr("Speak"), v -> toggleSpeak()); // reads the FM-1's screen out loud (V; R: all of it again)
+        speakButton.setContentDescription(tr("Speak the screen"));
         speakButton.setAlpha(0.45f);
         bar.addView(speakButton);
         speakScreen = new Speak(speakButton, new Speak.Screen() {
@@ -255,7 +261,7 @@ public class MainActivity extends Activity {
         }, this::speak);
         // on again if it was on when the app last closed (a moment later, once the voice is ready)
         if (prefs.getBoolean("speak", false)) speakButton.postDelayed(() -> { if (!speakScreen.on) toggleSpeak(); }, 1500);
-        voiceButton = button("Voice", v -> toggleVoice());     // says what the Shuttle does out loud (off by default)
+        voiceButton = button(tr("Voice"), v -> toggleVoice());     // says what the Shuttle does out loud (off by default)
         labelsOf.put(voiceButton, new String[] {"Voice"});
         voiceButton.setAlpha(shSpeak ? 1f : 0.45f);
         voiceButton.setVisibility(View.GONE);                   // shown only while a ShuttleXpress is plugged in
@@ -267,7 +273,7 @@ public class MainActivity extends Activity {
         });
         Rich.pick = prefs.getInt("richPick", -1) < 0 ? null : prefs.getInt("richPick", -1);
         bar.addView(mellotronButton);
-        birdsButton = button("Upload bird song", v -> { if (Birds.packInstalled(this)) pickBird(); else downloadBirds(); });   // BIG SCREEN BIRDS OF THE WORLD: the bird pack, then YOUR BIRD
+        birdsButton = button(tr("Upload bird song"), v -> { if (Birds.packInstalled(this)) pickBird(); else downloadBirds(); });   // BIG SCREEN BIRDS OF THE WORLD: the bird pack, then YOUR BIRD
         birdsButton.setVisibility(View.GONE);
         bar.addView(birdsButton);
         // Two lights, stacked: what you hear. Lit (green) = you hear it; tap one to switch it (remembered).
@@ -280,7 +286,7 @@ public class MainActivity extends Activity {
         Sweeten.on = prefs.getBoolean("sweeten", false);
         fm1Light = light("FM-1", v -> {
             if (mellotronSound.isEmpty()) {
-                Toast.makeText(this, "You hear the FM-1. While the Mellotron is on, tap this for both sounds or only the Mellotron.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, tr("You hear the FM-1. While the Mellotron is on, tap this for both sounds or only the Mellotron."), Toast.LENGTH_SHORT).show();
                 return;
             }
             fm1WithMellotron = !fm1WithMellotron;
@@ -295,7 +301,7 @@ public class MainActivity extends Activity {
         pair.addView(melLight);
         lights.addView(pair);
         // Sweeten: the Mellotron as a good stereo makes it (warmth and air, saturation, stereo width, a small room)
-        sweetLight = light("Sweeten", v -> {
+        sweetLight = light(tr("Sweeten"), v -> {
             Sweeten.on = !Sweeten.on;
             prefs.edit().putBoolean("sweeten", Sweeten.on).apply();
             showLight(sweetLight, Sweeten.on);
@@ -313,7 +319,7 @@ public class MainActivity extends Activity {
             showPanel();
         });
         labelsOf.put(knobsButton, new String[] {"Knobs"});
-        staleButton = button("Get Knobs and Lights \u203A", v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN))));
+        staleButton = button(tr("Get Knobs and Lights \u203A"), v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN))));
         staleButton.setVisibility(View.GONE);
         bar.addView(staleButton);
         bar.addView(knobsButton);
@@ -325,15 +331,28 @@ public class MainActivity extends Activity {
         });
         labelsOf.put(lightsButton, new String[] {"Lights"});
         bar.addView(lightsButton);
-        clampButton = button("Volume clamping: OFF", v -> chooseClamp());   // only with a firmware that has it
+        clampButton = button(trf("Volume clamping: {}", VolClamp.name(VolClamp.OFF)), v -> chooseClamp());   // only with a firmware that has it
         labelsOf.put(clampButton, new String[] {"Volume clamping: 95%"});
         clampButton.setVisibility(View.GONE);
         bar.addView(clampButton);
-        bar.addView(button("Spyglass", v -> setGlass(glass == null)));
-        lookButton = button(look.label, v -> nextLook());
+        spyglassButton = button(tr("Spyglass"), v -> setGlass(glass == null));
+        bar.addView(spyglassButton);
+        lookButton = button(tr(look.label), v -> nextLook());
+        lookButton.setOnLongClickListener(v -> {      // long press: the look and the Language (as the desktop's Look menu)
+            lookMenu();
+            return true;
+        });
+        lookButton.setAccessibilityDelegate(new View.AccessibilityDelegate() {   // TalkBack: "double-tap and hold to …"
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                        android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK, tr("Screen colors and language")));
+            }
+        });
         bar.addView(lookButton);
-        Button big = button("Full screen", v -> setFull(true));
-        bar.addView(big);
+        fullButton = button(tr("Full screen"), v -> setFull(true));
+        bar.addView(fullButton);
         root.addView(bar);
         bar2 = new LinearLayout(this);
         bar2.setOrientation(LinearLayout.HORIZONTAL);
@@ -380,7 +399,7 @@ public class MainActivity extends Activity {
         });
         stage.addView(screen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // Always a way back on the hidden mirror's black screen.
-        showMirror = button("Show mirror", v -> setMirror(true));
+        showMirror = button(tr("Show mirror"), v -> setMirror(true));
         stage.addView(showMirror, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.BOTTOM));
         clampBadge = clampLightView(20);                  // the red light in full screen (no bar), top left, always in sight
         clampBadge.setBackgroundColor(0xcc000000);
@@ -446,10 +465,10 @@ public class MainActivity extends Activity {
         staleBox.setGravity(Gravity.CENTER_VERTICAL);
         staleBox.setBackgroundColor(0xff121212);
         staleBox.setPadding(dp(16), dp(8), dp(16), dp(8));
-        TextView st = text("This firmware has the older Big Screen: the screen only. For Big Knobs and Key Lights, install its new version.", 18, 0xffffd21f);
+        TextView st = staleText = text(tr("This firmware has the older Big Screen: the screen only. For Big Knobs and Key Lights, install its new version."), 18, 0xffffd21f);
         st.setTypeface(Typeface.DEFAULT_BOLD);
         staleBox.addView(st, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        staleBox.addView(button("Get it at aikellogg.com \u203A", v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN)))));
+        staleBox.addView(staleGet = button(tr("Get it at aikellogg.com \u203A"), v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN)))));
         staleBox.setVisibility(View.GONE);
         root.addView(staleBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         showPanel();
@@ -487,7 +506,7 @@ public class MainActivity extends Activity {
             }, Fm1Port.callbacks());
             inputs = new Inputs(mm, () -> runOnUiThread(this::showPair));
             inputs.onNewSynth = this::newSynth;
-            inputs.onNewKeyboard = n -> flash("New MIDI keyboard found", shortName(n), "It plays now");
+            inputs.onNewKeyboard = n -> flash(tr("New MIDI keyboard found"), shortName(n), tr("It plays now"));
             loadRoutes();
             pianoIfWanted();
             current = prefs.getInt("current", 0);
@@ -689,7 +708,7 @@ public class MainActivity extends Activity {
                 if (l != null) {
                     final boolean birdsFw = l.name != null && l.name.toUpperCase(java.util.Locale.US).contains("BIRDS");
                     Birds.active = birdsFw;
-                    main.post(() -> { birdsButton.setText(Birds.packInstalled(this) ? "Upload bird song" : "Get bird pack"); birdsButton.setVisibility(birdsFw ? View.VISIBLE : View.GONE); });
+                    main.post(() -> { birdsButton.setText(tr(Birds.packInstalled(this) ? "Upload bird song" : "Get bird pack")); birdsButton.setVisibility(birdsFw ? View.VISIBLE : View.GONE); });
                     synchronized (this) {
                         lastScreen = 0;
                         identity = null;
@@ -786,7 +805,7 @@ public class MainActivity extends Activity {
             // The pairs (Inputs) hear about the FM-1 coming and going: "FM-1" under TO plays it through this link.
             if (l != told) {
                 if (told == null && l != null && System.currentTimeMillis() - startedAt > 4000)
-                    main.post(() -> flash("New hardware synth found", "FM-1", "Its screen shows here, and your keyboard plays it"));
+                    main.post(() -> flash(tr("New hardware synth found"), "FM-1", tr("Its screen shows here, and your keyboard plays it")));
                 told = l;
                 final Fm1Port now1 = l;
                 main.post(() -> {
@@ -922,14 +941,14 @@ public class MainActivity extends Activity {
             }
             if (e != null) unitsRow.addView(unitTab(unitName(n++, e.firmware, e.identity), false, e));
         }
-        Button sbs = button(sideBySide ? "Side by side: on" : "Side by side", v -> {
+        Button sbs = button(tr(sideBySide ? "Side by side: on" : "Side by side"), v -> {
             sideBySide = !sideBySide;
             prefs.edit().putBoolean("sideBySide", sideBySide).apply();
             for (Extra x : extras) x.changed = true;
             showUnits();
         });
         unitsRow.addView(sbs);
-        Button lock = button(locked ? "LOCKED: knobs move all" : "Unlocked: one FM-1", v -> {
+        Button lock = button(tr(locked ? "LOCKED: knobs move all" : "Unlocked: one FM-1"), v -> {
             locked = !locked;
             prefs.edit().putBoolean("locked", locked).apply();
             showUnits();
@@ -1102,14 +1121,14 @@ public class MainActivity extends Activity {
                 if (l == null || l.usb == null || d.getDeviceId() != l.usb.device.getDeviceId()) names.add(UsbMidi.name(d));
         }
         List<String> items = new ArrayList<>();
-        items.add("Any keyboard plugged in");
+        items.add(tr("Any keyboard plugged in"));
         items.addAll(names);
-        items.add("None");
+        items.add(tr("None"));
         int ch = keysChannel();
-        items.add("Channel: " + (ch == 0 ? "as they come" : String.valueOf(ch)) + " (tap to change)");
+        items.add(trf("Channel: {} (tap to change)", ch == 0 ? tr("as they come") : String.valueOf(ch)));
         int none = items.size() - 2, channels = items.size() - 1;
         dialog()
-                .setTitle("Play the FM-1 from")
+                .setTitle(tr("Play the FM-1 from"))
                 .setItems(items.toArray(new String[0]), (d, which) -> {
                     if (which == channels) {
                         pickChannel();
@@ -1228,11 +1247,11 @@ public class MainActivity extends Activity {
                 || (link == null && inputs.playingTo(r).equals(java.util.Collections.singletonList(Inputs.PIANO))));
         if (r == null && link == null && inputs.synth != null) piano = true;
         // the header's first line: the keyboard playing
-        String kb = in != null ? shortName(in) : link != null ? "FM-1's own keys" : virtualKeys != null && virtualKeys.getVisibility() == View.VISIBLE ? "Keyboard on the screen" : null;
-        glass.setHeader(kb, piano ? "AIK Piano \u00b7 " + Synth.SHORT[Synth.tuning] : null);
+        String kb = in != null ? shortName(in) : link != null ? tr("FM-1's own keys") : virtualKeys != null && virtualKeys.getVisibility() == View.VISIBLE ? tr("Keyboard on the screen") : null;
+        glass.setHeader(kb, piano ? "AIK Piano \u00b7 " + tr(Synth.SHORT[Synth.tuning]) : null);
         name = null;   // (the keyboard is the first line now)
         glass.showPair(p != null ? p : played, name, fm1, many);
-        glass.setIdle("play a note");
+        glass.setIdle(tr("play a note"));
         glass.setAlert(null, null);
     }
 
@@ -1253,12 +1272,12 @@ public class MainActivity extends Activity {
         scroll.addView(list);
         fillMidi(list);
         AlertDialog.Builder b = dialog()
-                .setTitle("MIDI: keyboards, each with what it plays")
+                .setTitle(tr("MIDI: keyboards, each with what it plays"))
                 .setView(scroll)
-                .setPositiveButton("Done", null);
+                .setPositiveButton(tr("Done"), null);
         if (glass != null) {
-            b.setNeutralButton(glass.wave() ? "Hide waveform" : "Show waveform", (d, w) -> glass.setWave(!glass.wave()));
-            b.setNegativeButton(glass.soundOn() ? "Hide sound name" : "Show sound name", (d, w) -> glass.setSoundOn(!glass.soundOn()));
+            b.setNeutralButton(tr(glass.wave() ? "Hide waveform" : "Show waveform"), (d, w) -> glass.setWave(!glass.wave()));
+            b.setNegativeButton(tr(glass.soundOn() ? "Hide sound name" : "Show sound name"), (d, w) -> glass.setSoundOn(!glass.soundOn()));
         }
         b.show();
     }
@@ -1268,7 +1287,7 @@ public class MainActivity extends Activity {
         List<String> froms = inputs.froms(), tos = inputs.tos();
         if (froms.isEmpty()) {
             TextView t = new TextView(this);
-            t.setText("No MIDI keyboards right now. Plug one in, or pair a Bluetooth MIDI one in Android's settings: it shows here at once.");
+            t.setText(tr("No MIDI keyboards right now. Plug one in, or pair a Bluetooth MIDI one in Android's settings: it shows here at once."));
             list.addView(t);
         }
         for (String from : froms) {
@@ -1297,7 +1316,7 @@ public class MainActivity extends Activity {
             for (String to : tos) {
                 if (to.equals(from)) continue;
                 android.widget.CheckBox t = new android.widget.CheckBox(this);
-                t.setText(to.equals(Inputs.FM1) ? "FM-1 (this app's FM-1)" : to.equals(Inputs.PIANO) ? "AIK Piano (built in: this device's speakers)" : to);
+                t.setText(to.equals(Inputs.FM1) ? tr("FM-1 (this app's FM-1)") : to.equals(Inputs.PIANO) ? tr("AIK Piano (built in: this device's speakers)") : to);
                 t.setChecked(pair.to.contains(to));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.leftMargin = dp(28);
@@ -1311,7 +1330,7 @@ public class MainActivity extends Activity {
             }
         }
         // The AIK Piano's flavor: Regular, Stretched, or Rick's flavor (quarter-comma meantone)
-        TextView tu = text("AIK Piano: " + Synth.TUNINGS[Synth.tuning] + "  (change)", 15, TEXT);
+        TextView tu = text(trf("AIK Piano: {}  (change)", tr(Synth.TUNINGS[Synth.tuning])), 15, TEXT);
         tu.setPadding(0, dp(12), 0, 0);
         tu.setFocusable(true);
         tu.setOnClickListener(v -> {
@@ -1322,7 +1341,7 @@ public class MainActivity extends Activity {
         });
         list.addView(tu);
         int ch = keysChannel();
-        TextView c = text("Channel to the FM-1: " + (ch == 0 ? "as they come" : String.valueOf(ch)) + "  (change)", 15, TEXT);
+        TextView c = text(trf("Channel to the FM-1: {}  (change)", ch == 0 ? tr("as they come") : String.valueOf(ch)), 15, TEXT);
         c.setPadding(0, dp(12), 0, dp(8));
         c.setFocusable(true);
         c.setOnClickListener(v -> pickChannel());
@@ -1357,7 +1376,7 @@ public class MainActivity extends Activity {
         for (Inputs.Route r : inputs.routes) r.to.add(name);
         saveRoutes();
         inputs.apply();
-        flash("New hardware synth found", shortName(name), "Added: your keyboard plays it now (MIDI… to change)");
+        flash(tr("New hardware synth found"), shortName(name), tr("Added: your keyboard plays it now (MIDI… to change)"));
     }
 
     /** An FM-1 and no MIDI keyboard: the Lights strip (the FM-1's keys, lit blue as they're played) comes on by itself. */
@@ -1410,11 +1429,11 @@ public class MainActivity extends Activity {
 
     private void pickChannel() {
         String[] items = new String[17];
-        items[0] = "As they come (each note on its own channel)";
+        items[0] = tr("As they come (each note on its own channel)");
         for (int c = 1; c <= 16; c++)
-            items[c] = "Channel " + c + (c == 1 ? " (the FM-1's own: the usual one)" : "");
+            items[c] = c == 1 ? tr("Channel 1 (the FM-1's own: the usual one)") : trf("Channel {}", c);
         dialog()
-                .setTitle("Send the keyboard on")
+                .setTitle(tr("Send the keyboard on"))
                 .setSingleChoiceItems(items, keysChannel(), (d, which) -> {
                     prefs.edit().putInt("keysChannel", which).apply();
                     keysChanged = true;
@@ -1463,7 +1482,7 @@ public class MainActivity extends Activity {
         } else {
             UsbMidi uk = usbKeys;
             String from = prefs.getString("keys", "");
-            s = uk != null ? "Keys: " + uk.name : from.equals("-") ? "Keys: none" : "Keys…";
+            s = uk != null ? trf("Keys: {}", uk.name) : from.equals("-") ? tr("Keys: none") : tr("Keys…");
         }
         if (!s.contentEquals(keysButton.getText())) keysButton.setText(s);
     }
@@ -1493,7 +1512,7 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("audio/*");
-        try { startActivityForResult(i, REQ_BIRD); } catch (Exception e) { birdsSay("This device has no file picker"); }
+        try { startActivityForResult(i, REQ_BIRD); } catch (Exception e) { birdsSay(tr("This device has no file picker")); }
     }
     private void birdsSay(String s) {
         main.post(() -> android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show());
@@ -1505,10 +1524,10 @@ public class MainActivity extends Activity {
         final Uri uri = data.getData();
         new Thread(() -> {
             try {
-                birdsSay("Tracing your bird song…");
+                birdsSay(tr("Tracing your bird song…"));
                 float[] x = Birds.decode(this, uri);
                 Birds.Song song = Birds.trace(x);
-                if (song == null) { birdsSay("No bird song found in it (too quiet, or no whistles)"); return; }
+                if (song == null) { birdsSay(tr("No bird song found in it (too quiet, or no whistles)")); return; }
                 Birds.keep(this, x, song);
                 String name = "Your Bird";
                 String seg = uri.getLastPathSegment();
@@ -1517,11 +1536,11 @@ public class MainActivity extends Activity {
                     if (!seg.isEmpty()) name = seg;
                 }
                 Fm1Port to = link;
-                if (to == null) { birdsSay("The FM-1 isn't connected"); return; }
-                birdsSay("Sending it to the FM-1…");
+                if (to == null) { birdsSay(tr("The FM-1 isn't connected")); return; }
+                birdsSay(tr("Sending it to the FM-1…"));
                 for (byte[] f : Birds.frames(song, name)) { to.send(f); Thread.sleep(25); }
             } catch (Exception e) {
-                birdsSay("Couldn't use that recording");
+                birdsSay(tr("Couldn't use that recording"));
             }
         }).start();
     }
@@ -1540,7 +1559,7 @@ public class MainActivity extends Activity {
         }
         int st = Birds.reply(m);
         if (st >= 0) {
-            birdsSay(st == 0 ? "Saved on the FM-1: YOUR BIRD (OCT+ after #27)" : st == 1 ? "It didn't arrive whole: upload it again" : "The FM-1 couldn't save it");
+            birdsSay(tr(st == 0 ? "Saved on the FM-1: YOUR BIRD (OCT+ after #27)" : st == 1 ? "It didn't arrive whole: upload it again" : "The FM-1 couldn't save it"));
             return;
         }
         int vc = VolClamp.answer(m);                  // Volume Clamping: the answer, and again whenever it changes
@@ -1673,7 +1692,7 @@ public class MainActivity extends Activity {
         if (full) setFull(false);
         wakeBar(); // (a page to read and buttons to press: the bar stays up while it's there)
         if (ins != null && stepText != null && need.equals(shown)) {
-            stepText.setText(ins.progress.step);
+            stepText.setText(tr(ins.progress.step));
             progressBar.setProgress(ins.progress.percent);
         }
         if (need.equals(shown)) return;
@@ -1684,119 +1703,120 @@ public class MainActivity extends Activity {
         String detail = parts.length > 1 ? parts[1] : "";
         switch (parts[0]) {
             case "plug":
-                headingWithBigScreen("No FM-1 yet");
+                headingWithBigScreen(tr("No FM-1 yet"));
                 if (mm == null) {
                     // No MIDI service (a Google TV box): straight over USB only, through a powered OTG hub.
-                    body("Plug the FM-1 into this box's USB port through a powered USB OTG hub (the hub powers the box too), and turn it on.");
-                    body("The first time, the TV asks whether this app may use the FM-1: choose OK with the remote.");
+                    body(tr("Plug the FM-1 into this box's USB port through a powered USB OTG hub (the hub powers the box too), and turn it on."));
+                    body(tr("The first time, the TV asks whether this app may use the FM-1: choose OK with the remote."));
                     break;
                 }
-                body("Plug it into this phone or tablet with its USB cable (through a USB-C or OTG adapter if the phone needs one), and turn it on.");
+                body(tr("Plug it into this phone or tablet with its USB cable (through a USB-C or OTG adapter if the phone needs one), and turn it on."));
                 if (bleOff && !prefs.getString("bleAddress", "").isEmpty()) {
-                    body("Bluetooth is off in this app: you disconnected it, so the FM-1 is free for other devices.");
-                    row(button("Connect over Bluetooth", v -> setBleOff(false)));
+                    body(tr("Bluetooth is off in this app: you disconnected it, so the FM-1 is free for other devices."));
+                    row(button(tr("Connect over Bluetooth"), v -> setBleOff(false)));
                     break;
                 }
                 if (bleOther != null) {
-                    body("Another app on this tablet has \"" + bleOther + "\" open over Bluetooth. Close that app, or tap BT: busy above.");
+                    body(trf("Another app on this tablet has \"{}\" open over Bluetooth. Close that app, or tap BT: busy above.", bleOther));
                     break;
                 }
-                body(bleScanning ? "Looking for the FM-1 over Bluetooth…"
+                body(tr(bleScanning ? "Looking for the FM-1 over Bluetooth…"
                         : prefs.getString("bleAddress", "").isEmpty()
                         ? "Or over Bluetooth: turn on the FM-1's Bluetooth MIDI (on its BLUETOOTH page), then:"
-                        : "Or over Bluetooth: it connects by itself when the FM-1's Bluetooth MIDI is on (its BLUETOOTH page). A different FM-1?");
-                if (!bleScanning) row(button("Find the FM-1 over Bluetooth", v -> findBle()));
+                        : "Or over Bluetooth: it connects by itself when the FM-1's Bluetooth MIDI is on (its BLUETOOTH page). A different FM-1?"));
+                if (!bleScanning) row(button(tr("Find the FM-1 over Bluetooth"), v -> findBle()));
                 break;
             case "connecting":
-                heading("Connecting to the FM-1…");
+                heading(tr("Connecting to the FM-1…"));
                 break;
             case "original":
-                heading("This FM-1 has M-VAVE's original firmware");
+                heading(tr("This FM-1 has M-VAVE's original firmware"));
                 makeBig();
-                body("To show its screen here it needs the FM-1 Big Screen firmware: M-VAVE's free Official Open firmware plus one small addition that sends the screen to this app. Two steps, and you can go back to the original whenever you like.");
+                body(tr("To show its screen here it needs the FM-1 Big Screen firmware: M-VAVE's free Official Open firmware plus one small addition that sends the screen to this app. Two steps, and you can go back to the original whenever you like."));
                 step1();
                 break;
             case "bluetooth":
-                heading("No screen over Bluetooth yet");
-                body("This FM-1 sends its screen over USB only. The newer Big Screen firmware in this app sends it over Bluetooth too: plug the FM-1 in with its USB cable once, and this app offers to update it (about 2 minutes). Installing over Bluetooth isn't possible.");
+                heading(tr("No screen over Bluetooth yet"));
+                body(tr("This FM-1 sends its screen over USB only. The newer Big Screen firmware in this app sends it over Bluetooth too: plug the FM-1 in with its USB cable once, and this app offers to update it (about 2 minutes). Installing over Bluetooth isn't possible."));
                 break;
             case "open":
-                heading("This FM-1 runs M-VAVE's Open firmware");
+                heading(tr("This FM-1 runs M-VAVE's Open firmware"));
                 makeBig();
-                body("Install the Big Screen version of it: the same firmware, plus sending its screen to this app. It takes about 2 minutes.");
+                body(tr("Install the Big Screen version of it: the same firmware, plus sending its screen to this app. It takes about 2 minutes."));
                 if (confirming) {
-                    body("Ready? Keep the FM-1 plugged in and on until it's done, keep this app open, and close other apps that use the FM-1. If you made your own sounds or projects, saving them first on M-VAVE's page is always a good idea.");
-                    row(button("Install now", v -> {
+                    body(tr("Ready? Keep the FM-1 plugged in and on until it's done, keep this app open, and close other apps that use the FM-1. If you made your own sounds or projects, saving them first on M-VAVE's page is always a good idea."));
+                    row(button(tr("Install now"), v -> {
                         confirming = false;
                         startInstall();
-                    }), button("Cancel", v -> {
+                    }), button(tr("Cancel"), v -> {
                         confirming = false;
                         shown = "";
                     }));
                 } else {
-                    row(button("Install Big Screen…", v -> {
+                    row(button(tr("Install Big Screen…"), v -> {
                         confirming = true;
                         shown = "";
                     }));
                 }
                 break;
             case "updater":
-                heading("The FM-1 is waiting in its updater");
-                body("An update stopped partway, so the FM-1 is waiting for the rest of its firmware. Nothing is broken. Keep it plugged in and on, close other apps that use it, and finish installing Big Screen here (about 2 minutes). M-VAVE's page can also finish it.");
-                row(button("Finish installing Big Screen", v -> startInstall()));
+                heading(tr("The FM-1 is waiting in its updater"));
+                body(tr("An update stopped partway, so the FM-1 is waiting for the rest of its firmware. Nothing is broken. Keep it plugged in and on, close other apps that use it, and finish installing Big Screen here (about 2 minutes). M-VAVE's page can also finish it."));
+                row(button(tr("Finish installing Big Screen"), v -> startInstall()));
                 break;
             case "other":
-                heading("This FM-1 runs another firmware");
+                heading(tr("This FM-1 runs another firmware"));
                 makeBig();
-                body("It says it is \"" + detail + "\". It's fine to keep using it, and nothing needs changing. This firmware doesn't send its screen, so it can't show here.");
-                body("Only if you want to see the screen here: Big Screen replaces this firmware, and it installs over M-VAVE's Official Open firmware, so that comes first.");
+                body(trf("It says it is \"{}\". It's fine to keep using it, and nothing needs changing. This firmware doesn't send its screen, so it can't show here.", detail));
+                body(tr("Only if you want to see the screen here: Big Screen replaces this firmware, and it installs over M-VAVE's Official Open firmware, so that comes first."));
                 step1();
                 break;
             case "unknown":
                 Fm1Port ul = link;
                 if (ul != null && Ble.isBluetooth(ul.info) && !bleLinked) {
-                    heading("Can't reach the FM-1 over Bluetooth");
-                    body("This tablet keeps trying \"" + detail + "\", but the FM-1 doesn't answer the radio, so there's no connection yet.");
-                    body("On the FM-1, hold HOME and press GLO: BLUETOOTH should be ON and BLE ROLE DEVICE, and it should say WAITING FOR DEVICE. If it says it's connected, another phone, tablet or computer has it: disconnect it there. Turning the FM-1 off and on also helps.");
-                    row(button("Stop trying", v -> setBleOff(true)));
+                    heading(tr("Can't reach the FM-1 over Bluetooth"));
+                    body(trf("This tablet keeps trying \"{}\", but the FM-1 doesn't answer the radio, so there's no connection yet.", detail));
+                    body(tr("On the FM-1, hold HOME and press GLO: BLUETOOTH should be ON and BLE ROLE DEVICE, and it should say WAITING FOR DEVICE. If it says it's connected, another phone, tablet or computer has it: disconnect it there. Turning the FM-1 off and on also helps."));
+                    row(button(tr("Stop trying"), v -> setBleOff(true)));
                     break;
                 }
                 if (ul != null && Ble.isBluetooth(ul.info)) {
-                    heading("No answer over Bluetooth yet");
-                    body("Connected to \"" + detail + "\" over Bluetooth, but the FM-1 isn't answering: no screen and no firmware name. Your firmware doesn't need changing for this.");
-                    body("Try: turn the FM-1's Bluetooth off and on (its BLUETOOTH page), close other apps or devices that use it, or plug it in with its USB cable.");
-                    row(button("Disconnect Bluetooth", v -> setBleOff(true)));
+                    heading(tr("No answer over Bluetooth yet"));
+                    body(trf("Connected to \"{}\" over Bluetooth, but the FM-1 isn't answering: no screen and no firmware name. Your firmware doesn't need changing for this.", detail));
+                    body(tr("Try: turn the FM-1's Bluetooth off and on (its BLUETOOTH page), close other apps or devices that use it, or plug it in with its USB cable."));
+                    row(button(tr("Disconnect Bluetooth"), v -> setBleOff(true)));
                     break;
                 }
-                heading("No screen from the FM-1 yet");
+                heading(tr("No screen from the FM-1 yet"));
                 makeBig();
-                body("Connected to \"" + detail + "\", but it isn't sending its screen and didn't say which firmware it runs. If you're using a community firmware, it's fine to keep it, and nothing needs changing: it just can't show here.");
-                body("Only if you want to see the screen here, or if this FM-1 has M-VAVE's original firmware:");
+                body(trf("Connected to \"{}\", but it isn't sending its screen and didn't say which firmware it runs. If you're using a community firmware, it's fine to keep it, and nothing needs changing: it just can't show here.", detail));
+                body(tr("Only if you want to see the screen here, or if this FM-1 has M-VAVE's original firmware:"));
                 step1();
                 break;
             case "installing":
-                heading("Installing Big Screen…");
-                stepText = text(ins.progress.step, 22, TEXT);
+                heading(tr("Installing Big Screen…"));
+                stepText = text(tr(ins.progress.step), 22, TEXT);
                 panel.addView(stepText);
                 progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
                 progressBar.setMax(100);
                 progressBar.setProgress(ins.progress.percent);
                 panel.addView(progressBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
-                body("Keep the FM-1 plugged in and on, and keep this app open. The FM-1 restarts by itself at the end (about 2 minutes in all).");
+                body(tr("Keep the FM-1 plugged in and on, and keep this app open. The FM-1 restarts by itself at the end (about 2 minutes in all)."));
                 break;
             case "failed":
-                heading("The install stopped");
-                body(Character.toUpperCase(detail.charAt(0)) + detail.substring(1) + ".");
-                body("Leave the FM-1 plugged in and on, close other apps that use it, and tap Try again: it carries on where it stopped. If the FM-1 is plugged in through a hub, plug it straight in. M-VAVE's page (or M-Upgrade on a computer) can also always install firmware on it.");
-                row(button("Try again", v -> startInstall()), button("Close", v -> installer = null));
+                heading(tr("The install stopped"));
+                String why = tr(detail);                    // (the Installer's words: translated when they're the table's)
+                body(why.isEmpty() ? "" : Character.toUpperCase(why.charAt(0)) + why.substring(1) + ".");
+                body(tr("Leave the FM-1 plugged in and on, close other apps that use it, and tap Try again: it carries on where it stopped. If the FM-1 is plugged in through a hub, plug it straight in. M-VAVE's page (or M-Upgrade on a computer) can also always install firmware on it."));
+                row(button(tr("Try again"), v -> startInstall()), button(tr("Close"), v -> installer = null));
                 break;
             case "installed":
-                heading("Big Screen is installed");
-                body("The FM-1 is coming back; its screen will appear here.");
+                heading(tr("Big Screen is installed"));
+                body(tr("The FM-1 is coming back; its screen will appear here."));
                 row(button("OK", v -> installer = null));
                 break;
         }
-        TextView back = text("Going back is easy: on M-VAVE's page, Device update › Start update puts back M-VAVE's own Official Open firmware, and Recovery & force update › Restore original V15 the firmware it came with.", 18, DIM);
+        TextView back = text(tr("Going back is easy: on M-VAVE's page, Device update › Start update puts back M-VAVE's own Official Open firmware, and Recovery & force update › Restore original V15 the firmware it came with."), 18, DIM);
         back.setPadding(0, dp(24), 0, 0);
         panel.addView(back);
     }
@@ -1851,7 +1871,7 @@ public class MainActivity extends Activity {
             fw = firmware;
         }
         // Short: the buttons leave the title little room on a tablet.
-        String t = onBle ? "Bluetooth" : "FM-1 Big Screen";
+        String t = onBle ? "Bluetooth" : "FM-1 Big Screen";   // (names: as they are)
         if (l != null && fw != null) t = (onBle ? "BT · " : "") + Codec.firmwareName(fw, id);
         if (!t.contentEquals(title.getText())) title.setText(t);
         // Only over M-VAVE's Open firmware: another firmware with the mirror (ChoralRoot + Big Screen) stays.
@@ -1861,6 +1881,7 @@ public class MainActivity extends Activity {
         // Bluetooth: in use here, used by another app, or switched off here.
         String bt = onBle ? (bleLinked ? "BT: on" : "BT: trying") : bleOther != null ? "BT: busy"
                 : bleOff && !prefs.getString("bleAddress", "").isEmpty() ? "BT: off" : null;
+        if (bt != null) bt = tr(bt);
         if (bt != null && !bt.contentEquals(btButton.getText())) btButton.setText(bt);
         btButton.setVisibility(bt != null ? View.VISIBLE : View.GONE);
         if (bleLinked != shownLinked) { // the panel says whether the radio link is up
@@ -1876,35 +1897,35 @@ public class MainActivity extends Activity {
         Fm1Port l = link;
         boolean onBle = l != null && Ble.isBluetooth(l.info);
         String other = bleOther;
-        AlertDialog.Builder b = dialog().setTitle("FM-1 over Bluetooth");
+        AlertDialog.Builder b = dialog().setTitle(tr("FM-1 over Bluetooth"));
         if (onBle && !bleLinked) {
-            b.setMessage("This tablet is trying to reach \"" + l.name + "\" over Bluetooth, but the FM-1 doesn't answer the radio, so there's no connection yet."
-                    + "\n\nOn the FM-1, hold HOME and press GLO: BLUETOOTH should be ON and BLE ROLE DEVICE, and it should say WAITING FOR DEVICE. If it says it's connected, another phone, tablet or computer has it.")
-                    .setPositiveButton("Stop trying", (d, w) -> setBleOff(true))
-                    .setNeutralButton("Forget this FM-1", (d, w) -> forgetBle())
-                    .setNegativeButton("Close", null);
+            b.setMessage(trf("This tablet is trying to reach \"{}\" over Bluetooth, but the FM-1 doesn't answer the radio, so there's no connection yet.", l.name)
+                    + "\n\n" + tr("On the FM-1, hold HOME and press GLO: BLUETOOTH should be ON and BLE ROLE DEVICE, and it should say WAITING FOR DEVICE. If it says it's connected, another phone, tablet or computer has it."))
+                    .setPositiveButton(tr("Stop trying"), (d, w) -> setBleOff(true))
+                    .setNeutralButton(tr("Forget this FM-1"), (d, w) -> forgetBle())
+                    .setNegativeButton(tr("Close"), null);
         } else if (onBle) {
-            String state = screenSince(opened) ? "Its screen is showing here."
-                    : "It isn't answering yet (no screen and no firmware name).";
-            b.setMessage("This tablet is connected to \"" + l.name + "\" over Bluetooth. " + state
-                    + "\n\nThe FM-1 takes one Bluetooth connection at a time. Disconnect to free it for another device, such as a phone or a Mac.")
-                    .setPositiveButton("Disconnect", (d, w) -> setBleOff(true))
-                    .setNeutralButton("Forget this FM-1", (d, w) -> forgetBle())
-                    .setNegativeButton("Close", null);
+            String state = tr(screenSince(opened) ? "Its screen is showing here."
+                    : "It isn't answering yet (no screen and no firmware name).");
+            b.setMessage(trf("This tablet is connected to \"{}\" over Bluetooth.", l.name) + " " + state
+                    + "\n\n" + tr("The FM-1 takes one Bluetooth connection at a time. Disconnect to free it for another device, such as a phone or a Mac."))
+                    .setPositiveButton(tr("Disconnect"), (d, w) -> setBleOff(true))
+                    .setNeutralButton(tr("Forget this FM-1"), (d, w) -> forgetBle())
+                    .setNegativeButton(tr("Close"), null);
         } else if (other != null) {
-            b.setMessage("Another app on this tablet has \"" + other + "\" open over Bluetooth, so this app can't use it. Close that app, or disconnect the FM-1 in Bluetooth settings.")
-                    .setPositiveButton("Bluetooth settings", (d, w) -> {
+            b.setMessage(trf("Another app on this tablet has \"{}\" open over Bluetooth, so this app can't use it. Close that app, or disconnect the FM-1 in Bluetooth settings.", other))
+                    .setPositiveButton(tr("Bluetooth settings"), (d, w) -> {
                         try {
                             startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
                         } catch (RuntimeException ignored) {
                         }
                     })
-                    .setNegativeButton("Close", null);
+                    .setNegativeButton(tr("Close"), null);
         } else {
-            b.setMessage("Bluetooth is off in this app: you disconnected it, so it won't reconnect by itself. The FM-1 is free for other devices.")
-                    .setPositiveButton("Connect again", (d, w) -> setBleOff(false))
-                    .setNeutralButton("Forget this FM-1", (d, w) -> forgetBle())
-                    .setNegativeButton("Close", null);
+            b.setMessage(tr("Bluetooth is off in this app: you disconnected it, so it won't reconnect by itself. The FM-1 is free for other devices."))
+                    .setPositiveButton(tr("Connect again"), (d, w) -> setBleOff(false))
+                    .setNeutralButton(tr("Forget this FM-1"), (d, w) -> forgetBle())
+                    .setNegativeButton(tr("Close"), null);
         }
         readable(b.create());
     }
@@ -1914,7 +1935,7 @@ public class MainActivity extends Activity {
         prefs.edit().putBoolean("bleOff", off).apply();
         if (!off) bleTriedAt = 0; // connect now
         shown = "";
-        Toast.makeText(this, off ? "Disconnected from the FM-1 over Bluetooth." : "Connecting over Bluetooth…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, tr(off ? "Disconnected from the FM-1 over Bluetooth." : "Connecting over Bluetooth…"), Toast.LENGTH_SHORT).show();
     }
 
     /** Disconnects and forgets the FM-1's address: Find the FM-1 over Bluetooth starts again. */
@@ -1927,15 +1948,15 @@ public class MainActivity extends Activity {
             shown = "";
         }, 1500);
         shown = "";
-        Toast.makeText(this, "Forgot the FM-1 over Bluetooth.", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, tr("Forgot the FM-1 over Bluetooth."), Toast.LENGTH_SHORT).show();
     }
 
     private void confirmUpdate() {
         AlertDialog dialog = dialog()
-                .setTitle("Update the FM-1's Big Screen firmware?")
-                .setMessage("This app has a newer Big Screen firmware: it also sends the screen over Bluetooth. About 2 minutes; keep the FM-1 plugged in and on, and this app open. Your sounds and projects stay.")
-                .setPositiveButton("Install now", (d, w) -> startInstall())
-                .setNegativeButton("Not now", null)
+                .setTitle(tr("Update the FM-1's Big Screen firmware?"))
+                .setMessage(tr("This app has a newer Big Screen firmware: it also sends the screen over Bluetooth. About 2 minutes; keep the FM-1 plugged in and on, and this app open. Your sounds and projects stay."))
+                .setPositiveButton(tr("Install now"), (d, w) -> startInstall())
+                .setNegativeButton(tr("Not now"), null)
                 .create();
         readable(dialog);
     }
@@ -1960,7 +1981,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (Ble.adapter(this) == null) {
-            Toast.makeText(this, "Turn on Bluetooth on this tablet first.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("Turn on Bluetooth on this tablet first."), Toast.LENGTH_LONG).show();
             return;
         }
         bleScanning = true;
@@ -1969,14 +1990,14 @@ public class MainActivity extends Activity {
             bleScanning = false;
             shown = "";
             if (d == null) {
-                Toast.makeText(this, "No FM-1 found over Bluetooth. Is its Bluetooth MIDI on, and is it close by?", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, tr("No FM-1 found over Bluetooth. Is its Bluetooth MIDI on, and is it close by?"), Toast.LENGTH_LONG).show();
                 return;
             }
             prefs.edit().putString("bleAddress", d.getAddress()).putBoolean("bleOff", false).apply();
             bleOff = false;
             dropBle();
             bleTriedAt = 0; // connect now
-            Toast.makeText(this, "Found the FM-1. Connecting…", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("Found the FM-1. Connecting…"), Toast.LENGTH_SHORT).show();
         });
     }
 
@@ -1986,9 +2007,9 @@ public class MainActivity extends Activity {
     }
 
     private void step1() {
-        body("Step 1 · On M-VAVE's FM1 Workbench page (in Chrome or Edge; a computer is easiest), put M-VAVE's free Official Open firmware on it: Device update › Recovery & force update › tick \"Force flash\" › Connect device › tick \"I have backed up…\" › Force flash. It replaces the FM-1's sounds with M-VAVE's: if you made your own, save them first on the page's Projects & sounds tab.");
-        row(button("Open M-VAVE's page", v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(WORKBENCH)))));
-        body("Step 2 · Plug the FM-1 back into this phone or tablet: this app will offer to install Big Screen.");
+        body(tr("Step 1 · On M-VAVE's FM1 Workbench page (in Chrome or Edge; a computer is easiest), put M-VAVE's free Official Open firmware on it: Device update › Recovery & force update › tick \"Force flash\" › Connect device › tick \"I have backed up…\" › Force flash. It replaces the FM-1's sounds with M-VAVE's: if you made your own, save them first on the page's Projects & sounds tab."));
+        row(button(tr("Open M-VAVE's page"), v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(WORKBENCH)))));
+        body(tr("Step 2 · Plug the FM-1 back into this phone or tablet: this app will offer to install Big Screen."));
     }
 
     private void startInstall() {
@@ -2000,11 +2021,11 @@ public class MainActivity extends Activity {
             return;
         }
         if (mm == null) {
-            android.widget.Toast.makeText(this, "Installing firmware needs a tablet, phone or computer with USB MIDI.", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this, tr("Installing firmware needs a tablet, phone or computer with USB MIDI."), android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         if (!extras.isEmpty()) {
-            android.widget.Toast.makeText(this, "To install firmware, leave just that one FM-1 plugged in: with several, it could go to the wrong one.", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this, tr("To install firmware, leave just that one FM-1 plugged in: with several, it could go to the wrong one."), android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         Installer ins = new Installer(mm, pkg, new String(id));
@@ -2047,9 +2068,9 @@ public class MainActivity extends Activity {
 
     /** The Sound button's words: what you hear. */
     private String soundLabel() {
-        if (mellotronSound.isEmpty()) return "Sound: FM-1";              // (short: the bar has one row; the instrument
-        if (Rich.ID.equals(mellotronSound)) return "Sound: Rich";        //  is in the Sound menu)
-        return "Sound: " + ("piano".equals(mellotronSound) ? "AIK Grand Piano" : mellotronSound);
+        if (mellotronSound.isEmpty()) return trf("Sound: {}", "FM-1");    // (short: the bar has one row; the instrument
+        if (Rich.ID.equals(mellotronSound)) return trf("Sound: {}", "Rich");  //  is in the Sound menu)
+        return trf("Sound: {}", "piano".equals(mellotronSound) ? "AIK Grand Piano" : mellotronSound);
     }
 
     /** The Sound menu: what you hear, in one tap (touch or the TV remote). FM-1 only, Rich sounds, a Mellotron; Hear
@@ -2057,22 +2078,22 @@ public class MainActivity extends Activity {
     private void soundMenu() {
         java.util.List<String> labels = new java.util.ArrayList<>();
         java.util.List<Runnable> acts = new java.util.ArrayList<>();
-        labels.add((mellotronSound.isEmpty() ? "✓ " : "    ") + "FM-1 only");
+        labels.add((mellotronSound.isEmpty() ? "✓ " : "    ") + tr("FM-1 only"));
         acts.add(() -> setMellotron(""));
         for (String id : Sounds.installed(this)) {
             boolean on = id.equals(mellotronSound);
-            labels.add((on ? "✓ " : "    ") + (Rich.ID.equals(id) ? "Rich sounds" : Mellotron.nameOf(id)));
+            labels.add((on ? "✓ " : "    ") + (Rich.ID.equals(id) ? tr("Rich sounds") : Mellotron.nameOf(id)));
             acts.add(() -> setMellotron(id));
         }
         if (!mellotronSound.isEmpty()) {
-            labels.add("Hear the FM-1 too: " + (fm1WithMellotron ? "on" : "off"));
+            labels.add(trf("Hear the FM-1 too: {}", tr(fm1WithMellotron ? "on" : "off")));
             acts.add(() -> {
                 fm1WithMellotron = !fm1WithMellotron;
                 prefs.edit().putBoolean("fm1WithMellotron", fm1WithMellotron).apply();
                 applyFm1Light();
                 soundMenu();
             });
-            labels.add("Sweeten: " + (Sweeten.on ? "on" : "off"));
+            labels.add(trf("Sweeten: {}", tr(Sweeten.on ? "on" : "off")));
             acts.add(() -> {
                 Sweeten.on = !Sweeten.on;
                 prefs.edit().putBoolean("sweeten", Sweeten.on).apply();
@@ -2081,35 +2102,35 @@ public class MainActivity extends Activity {
             });
         }
         if (Rich.ID.equals(mellotronSound)) {
-            labels.add("Rich's instrument: " + (Rich.pick == null ? "Auto · " : "") + Gm.name(Rich.program()) + " ›");
+            labels.add(trf("Rich's instrument: {} ›", (Rich.pick == null ? "Auto · " : "") + Gm.name(Rich.program())));
             acts.add(this::richInstrument);
         }
         // the AIK Piano's flavor (the built-in AIK Piano and the AIK Grand Piano sound): press to change
-        labels.add("AIK Piano flavor: " + Synth.TUNINGS[Synth.tuning] + " ›");
+        labels.add(trf("AIK Piano flavor: {} ›", tr(Synth.TUNINGS[Synth.tuning])));
         acts.add(() -> {
             Synth.tuning = (Synth.tuning + 1) % Synth.TUNINGS.length;
             prefs.edit().putInt("flavor", Synth.tuning).apply();
             showPair();
             soundMenu();
         });
-        labels.add("Get sounds…");
+        labels.add(tr("Get sounds…"));
         acts.add(this::openSounds);
-        dialog().setTitle("Sound").setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run())
-                .setNegativeButton("Close", null).show();
+        dialog().setTitle(tr("Sound")).setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run())
+                .setNegativeButton(tr("Close"), null).show();
     }
 
     /** Rich's instrument: Auto (follows the sound the FM-1 names) or one of the 128. */
     private void richInstrument() {
         String[] items = new String[129];
-        items[0] = "Auto · " + Gm.name(Rich.programFor(Rich.fm1Sound)) + " (follows the FM-1)";
+        items[0] = trf("Auto · {} (follows the FM-1)", Gm.name(Rich.programFor(Rich.fm1Sound)));
         for (int i = 0; i < 128; i++) items[i + 1] = Gm.name(i);
         int at = Rich.pick == null ? 0 : Rich.pick + 1;
-        dialog().setTitle("Rich's instrument").setSingleChoiceItems(items, at, (d, w) -> {
+        dialog().setTitle(tr("Rich's instrument")).setSingleChoiceItems(items, at, (d, w) -> {
             Rich.pick = w == 0 ? null : w - 1;
             prefs.edit().putInt("richPick", w == 0 ? -1 : w - 1).apply();
             mellotronButton.setText(soundLabel());
             d.dismiss();
-        }).setNegativeButton("Close", null).show();
+        }).setNegativeButton(tr("Close"), null).show();
     }
 
     /** The Mellotron playing `sound` ("" for off; remembered): the FM-1's own keys play it, out of this device. */
@@ -2201,7 +2222,7 @@ public class MainActivity extends Activity {
     /** "Mellotron sounds": what's on the list online, each with Download (or Remove, if downloaded). Built-in sounds
      *  can't be removed. Offline: the sounds this device has, and why the list can't be shown. */
     private void openSounds() {
-        android.app.ProgressDialog wait = android.app.ProgressDialog.show(this, "Mellotron sounds", "Getting the list of sounds…", true, true);
+        android.app.ProgressDialog wait = android.app.ProgressDialog.show(this, tr("Mellotron sounds"), tr("Getting the list of sounds…"), true, true);
         new Thread(() -> {
             java.util.List<Sounds.Pack> packs = null;
             String err = null;
@@ -2229,35 +2250,35 @@ public class MainActivity extends Activity {
                 boolean built = Sounds.bundled(this, p.id), got = Sounds.downloaded(this, p.id);
                 String mb = String.format(java.util.Locale.US, "%.1f MB", p.bytes / 1048576.0);
                 if (built) {
-                    labels.add(p.name + "  (built in)");
+                    labels.add(p.name + "  (" + tr("built in") + ")");
                     acts.add(null);
                 } else if (got) {
-                    labels.add(p.name + "  (downloaded: tap to remove)");
+                    labels.add(p.name + "  (" + tr("downloaded: tap to remove") + ")");
                     acts.add(() -> removeSound(p));
                 } else {
-                    labels.add(p.name + "  (download, " + mb + ")");
+                    labels.add(p.name + "  (" + trf("download, {}", mb) + ")");
                     acts.add(() -> downloadSound(p));
                 }
             }
         } else {
             for (String id : have) {
-                labels.add(id + (Sounds.bundled(this, id) ? "  (built in)" : "  (downloaded)"));
+                labels.add(id + "  (" + tr(Sounds.bundled(this, id) ? "built in" : "downloaded") + ")");
                 acts.add(null);
             }
         }
         if (Rich.supported()) {                                          // Rich sounds: GeneralUser GS, 32 MB (Rich.java)
-            labels.add(0, Rich.downloaded(this) ? "Rich sounds, 128 instruments  (downloaded: tap to remove)"
-                    : "Rich sounds, 128 instruments  (download, 32 MB)");
+            labels.add(0, tr(Rich.downloaded(this) ? "Rich sounds, 128 instruments  (downloaded: tap to remove)"
+                    : "Rich sounds, 128 instruments  (download, 32 MB)"));
             acts.add(0, Rich.downloaded(this) ? this::removeRich : this::downloadRich);
         }
-        labels.add(Birds.packInstalled(this) ? "Birds of the World: real recordings + photos  (downloaded: tap to remove)"   // (Birds.java)
-                : "Birds of the World: real recordings + photos  (download, 6 MB)");
-        acts.add(Birds.packInstalled(this) ? () -> { Birds.removePack(this); birdsButton.setText("Get bird pack"); } : this::downloadBirds);
-        AlertDialog.Builder b = dialog().setTitle("Sounds")
-                .setNegativeButton("Close", null);
+        labels.add(tr(Birds.packInstalled(this) ? "Birds of the World: real recordings + photos  (downloaded: tap to remove)"   // (Birds.java)
+                : "Birds of the World: real recordings + photos  (download, 6 MB)"));
+        acts.add(Birds.packInstalled(this) ? () -> { Birds.removePack(this); birdsButton.setText(tr("Get bird pack")); } : this::downloadBirds);
+        AlertDialog.Builder b = dialog().setTitle(tr("Sounds"))
+                .setNegativeButton(tr("Close"), null);
         if (packs == null)
-            b.setMessage("The list of sounds can't be reached now (" + why + "). Check the internet connection and try again."
-                    + (have.isEmpty() ? "" : "\n\nOn this device: " + String.join(", ", have) + "."));
+            b.setMessage(trf("The list of sounds can't be reached now ({}). Check the internet connection and try again.", tr(why))
+                    + (have.isEmpty() ? "" : "\n\n" + trf("On this device: {}.", String.join(", ", have))));
         if (!labels.isEmpty())
             b.setItems(labels.toArray(new String[0]), (d, which) -> {
                 Runnable r = acts.get(which);
@@ -2267,8 +2288,8 @@ public class MainActivity extends Activity {
     }
 
     private void downloadSound(Sounds.Pack p) {
-        android.app.ProgressDialog wait = android.app.ProgressDialog.show(this, "Mellotron sounds",
-                "Downloading " + p.name + "…", true, false);
+        android.app.ProgressDialog wait = android.app.ProgressDialog.show(this, tr("Mellotron sounds"),
+                trf("Downloading {}…", p.name), true, false);
         new Thread(() -> {
             String err = null;
             try {
@@ -2280,21 +2301,21 @@ public class MainActivity extends Activity {
             main.post(() -> {
                 wait.dismiss();
                 if (why != null) {
-                    dialog().setTitle("Mellotron sounds")
-                            .setMessage(p.name + " couldn't be downloaded (" + why + "). Try again later.")
+                    dialog().setTitle(tr("Mellotron sounds"))
+                            .setMessage(trf("{} couldn't be downloaded ({}). Try again later.", p.name, tr(why)))
                             .setPositiveButton("OK", null).show();
                     return;
                 }
                 setMellotron(p.id);                              // play it straight away
-                android.widget.Toast.makeText(this, p.name + " is ready: pick it in the Sound menu", android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this, trf("{} is ready: pick it in the Sound menu", p.name), android.widget.Toast.LENGTH_LONG).show();
             });
         }, "Sound download").start();
     }
 
     /** The bird pack (Birds.java): each bird's real recording for SEL's REAL, its photo and names for the spyglass. */
     private void downloadBirds() {
-        android.app.ProgressDialog wait = android.app.ProgressDialog.show(this, "Birds of the World",
-                "Downloading the bird pack (6 MB)…", true, false);
+        android.app.ProgressDialog wait = android.app.ProgressDialog.show(this, tr("Birds of the World"),
+                tr("Downloading the bird pack (6 MB)…"), true, false);
         new Thread(() -> {
             String err = null;
             try {
@@ -2306,22 +2327,22 @@ public class MainActivity extends Activity {
             main.post(() -> {
                 wait.dismiss();
                 if (why != null) {
-                    dialog().setTitle("Birds of the World")
-                            .setMessage("The bird pack couldn't be downloaded (" + why + "). Try again later.")
+                    dialog().setTitle(tr("Birds of the World"))
+                            .setMessage(trf("The bird pack couldn't be downloaded ({}). Try again later.", tr(why)))
                             .setPositiveButton("OK", null).show();
                     return;
                 }
-                birdsButton.setText("Upload bird song");
+                birdsButton.setText(tr("Upload bird song"));
                 if (glass != null) glass.invalidate();
-                android.widget.Toast.makeText(this, "Bird pack ready: SEL on the FM-1 plays each bird's real recording", android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this, tr("Bird pack ready: SEL on the FM-1 plays each bird's real recording"), android.widget.Toast.LENGTH_LONG).show();
             });
         }, "Birds download").start();
     }
 
     private void downloadRich() {
         android.app.ProgressDialog wait = new android.app.ProgressDialog(this);
-        wait.setTitle("Rich sounds");
-        wait.setMessage("Downloading GeneralUser GS (32 MB)…");
+        wait.setTitle(tr("Rich sounds"));
+        wait.setMessage(tr("Downloading GeneralUser GS (32 MB)…"));
         wait.setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL);
         wait.setMax(100);
         wait.setCancelable(false);
@@ -2337,22 +2358,22 @@ public class MainActivity extends Activity {
             main.post(() -> {
                 wait.dismiss();
                 if (why != null) {
-                    dialog().setTitle("Rich sounds")
-                            .setMessage("It couldn't be downloaded (" + why + "). Try again later.")
+                    dialog().setTitle(tr("Rich sounds"))
+                            .setMessage(trf("It couldn't be downloaded ({}). Try again later.", tr(why)))
                             .setPositiveButton("OK", null).show();
                     return;
                 }
                 setMellotron(Rich.ID);                            // play it straight away
-                android.widget.Toast.makeText(this, "Rich sounds are ready: pick them in the Sound menu", android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this, tr("Rich sounds are ready: pick them in the Sound menu"), android.widget.Toast.LENGTH_LONG).show();
             });
         }, "Rich download").start();
     }
 
     private void removeRich() {
-        dialog().setTitle("Remove Rich sounds?")
-                .setMessage("It can be downloaded again from this list any time.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Remove", (d, w) -> {
+        dialog().setTitle(tr("Remove Rich sounds?"))
+                .setMessage(tr("It can be downloaded again from this list any time."))
+                .setNegativeButton(tr("Cancel"), null)
+                .setPositiveButton(tr("Remove"), (d, w) -> {
                     if (Rich.ID.equals(mellotronSound)) setMellotron("");
                     Rich.remove(this);
                     setMellotron(mellotronSound);
@@ -2360,10 +2381,10 @@ public class MainActivity extends Activity {
     }
 
     private void removeSound(Sounds.Pack p) {
-        dialog().setTitle("Remove " + p.name + "?")
-                .setMessage("It can be downloaded again from this list any time.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Remove", (d, w) -> {
+        dialog().setTitle(trf("Remove {}?", p.name))
+                .setMessage(tr("It can be downloaded again from this list any time."))
+                .setNegativeButton(tr("Cancel"), null)
+                .setPositiveButton(tr("Remove"), (d, w) -> {
                     if (p.id.equals(mellotronSound)) setMellotron("");
                     Sounds.remove(this, p.id);
                     setMellotron(mellotronSound);                // (the label: "get sounds" when none are left)
@@ -2393,7 +2414,7 @@ public class MainActivity extends Activity {
         prefs.edit().putString("lastFirmware", now).apply();
         if (!last.isEmpty() && !mellotronSound.isEmpty()) {
             setMellotron("");
-            Toast.makeText(this, "New firmware: the app's sound is off, so you hear the FM-1 itself. Turn it on again in the Sound menu.",
+            Toast.makeText(this, tr("New firmware: the app's sound is off, so you hear the FM-1 itself. Turn it on again in the Sound menu."),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -2439,8 +2460,8 @@ public class MainActivity extends Activity {
         int v = volClamp;
         boolean on = v >= 10;
         clampButton.setVisibility(v == VolClamp.UNKNOWN ? View.GONE : View.VISIBLE);
-        clampButton.setText("Volume clamping: " + VolClamp.name(v));
-        String text = "Volume clamping on: " + v + "%";
+        clampButton.setText(trf("Volume clamping: {}", VolClamp.name(v)));
+        String text = trf("Volume clamping on: {}%", v);
         clampLight.setText(text);
         clampLight.setContentDescription(text);
         clampLight.setVisibility(on && !full ? View.VISIBLE : View.GONE);
@@ -2474,10 +2495,10 @@ public class MainActivity extends Activity {
         int at = 0;
         for (int i = 0; i < labels.length; i++) {
             int x = vals.get(i);
-            labels[i] = x == VolClamp.OFF ? "OFF (as loud as MASTER goes)" : "Never louder than " + x + "%";
+            labels[i] = x == VolClamp.OFF ? tr("OFF (as loud as MASTER goes)") : trf("Never louder than {}%", x);
             if (x == cur) at = i;
         }
-        dialog().setTitle("Volume clamping (now " + VolClamp.name(cur) + ")")
+        dialog().setTitle(trf("Volume clamping (now {})", VolClamp.name(cur)))
                 .setSingleChoiceItems(labels, at, (d, w) -> {
                     d.dismiss();
                     Fm1Port l = link;
@@ -2485,17 +2506,17 @@ public class MainActivity extends Activity {
                     try {
                         l.send(VolClamp.set(vals.get(w)));   // (the FM-1 answers: the light follows its answer)
                     } catch (IOException e) {
-                        Toast.makeText(this, "Couldn't reach the FM-1", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, tr("Couldn't reach the FM-1"), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(tr("Cancel"), null)
                 .show();
     }
 
     /** The strip and the knobs, as their buttons say. */
     private void showPanel() {
-        knobsButton.setText("Knobs");
-        lightsButton.setText("Lights");
+        knobsButton.setText(tr("Knobs"));
+        lightsButton.setText(tr("Lights"));
         knobsButton.setAlpha(knobsOn ? 1f : 0.45f);        // on: bright yellow; off: dimmed
         lightsButton.setAlpha(lightsOn ? 1f : 0.45f);
         boolean stale = stale();
@@ -2605,7 +2626,7 @@ public class MainActivity extends Activity {
             }
             case 4: {
                 if (extras.isEmpty()) {
-                    shSay("Only one FM-1", "Only one F M 1");
+                    shSay(tr("Only one FM-1"), "Only one F M 1");
                     break;
                 }
                 java.util.List<Extra> order = new java.util.ArrayList<>(extras);
@@ -2626,14 +2647,14 @@ public class MainActivity extends Activity {
             }
             case 5: {
                 if (extras.isEmpty()) {
-                    shSay("Only one FM-1", "Only one F M 1: the lock is for several");
+                    shSay(tr("Only one FM-1"), "Only one F M 1: the lock is for several");
                     break;
                 }
                 locked = !locked;
                 prefs.edit().putBoolean("locked", locked).apply();
                 showUnits();
-                if (locked) shSay("LOCKED: knobs move every FM-1", "Locked. Knobs move every F M 1.");
-                else shSay("Unlocked: only the picked FM-1", "Unlocked. Only this F M 1.");
+                if (locked) shSay(tr("LOCKED: knobs move every FM-1"), "Locked. Knobs move every F M 1.");
+                else shSay(tr("Unlocked: only the picked FM-1"), "Unlocked. Only this F M 1.");
                 break;
             }
         }
@@ -2647,7 +2668,7 @@ public class MainActivity extends Activity {
             toggleVoice();
         } else if (n == 4) {
             if (extras.isEmpty()) {
-                shSay("Only one FM-1", "Only one F M 1");
+                shSay(tr("Only one FM-1"), "Only one F M 1");
                 return;
             }
             sideBySide = !sideBySide;
@@ -2655,7 +2676,7 @@ public class MainActivity extends Activity {
             for (Extra x : extras) x.changed = true;
             showUnits();
             String t = sideBySide ? "Side by side" : "One at a time";
-            shSay(t, t);
+            shSay(tr(t), t);                                  // (shown in the language picked, said in English)
         }
     }
 
@@ -2672,7 +2693,8 @@ public class MainActivity extends Activity {
         }
         String name = unitName(at, f, id), of = total > 1 ? " of " + total : "", knob = SH_NAMES[shKnob];
         String lock = total > 1 ? (locked ? ". Locked" : ". Unlocked") : "";
-        return new String[] {name + of + "  \u00B7  " + knob, spoken(name + of + ". " + knob + lock + ".")};
+        String shownOf = total > 1 ? " " + trf("of {}", total) : "";   // (shown in the language picked, said in English)
+        return new String[] {name + shownOf + "  \u00B7  " + knob, spoken(name + of + ". " + knob + lock + ".")};
     }
 
     /** How a name sounds: "KNOB 1" -> "Knob 1", "FM-1" -> "F M 1". */
@@ -2696,7 +2718,7 @@ public class MainActivity extends Activity {
         shSpeak = !shSpeak;
         prefs.edit().putBoolean("voice", shSpeak).apply();
         if (voiceButton != null) voiceButton.setAlpha(shSpeak ? 1f : 0.45f);
-        shShow(shSpeak ? "Voice on" : "Voice off");
+        shShow(tr(shSpeak ? "Voice on" : "Voice off"));
         if (tts != null) tts.stop();
         if (shSpeak) speak("Voice on");
     }
@@ -2789,8 +2811,8 @@ public class MainActivity extends Activity {
 
     /** The buttons say what they do, and the hidden mirror keeps a way back. */
     private void showMirrors() {
-        mirrorButton.setText("Mirror");                    // on: bright yellow; off: dimmed (short: the bar fits)
-        smoothButton.setText("Smooth");
+        mirrorButton.setText(tr("Mirror"));                // on: bright yellow; off: dimmed (short: the bar fits)
+        smoothButton.setText(tr("Smooth"));
         mirrorButton.setAlpha(mirrorOn ? 1f : 0.45f);
         smoothButton.setAlpha(smoothOn ? 1f : 0.45f);
         showMirror.setVisibility(mirrorOn ? View.GONE : View.VISIBLE);
@@ -2798,8 +2820,82 @@ public class MainActivity extends Activity {
 
     private void nextLook() {
         Codec.Look[] all = Codec.Look.values();
-        look = all[(look.ordinal() + 1) % all.length];
-        lookButton.setText(look.label);
+        setLook(all[(look.ordinal() + 1) % all.length]);
+    }
+
+    /** A long press on the look button (as the desktop's Look menu): the screen's colors, and the app's Language. */
+    private void lookMenu() {
+        Codec.Look[] all = Codec.Look.values();
+        String[] items = new String[all.length + 1];
+        for (int i = 0; i < all.length; i++) items[i] = (all[i] == look ? "✓ " : "    ") + tr(all[i].label);
+        items[all.length] = trf("Language: {} ›", languageName());
+        dialog().setTitle(tr("Screen colors and language"))
+                .setItems(items, (d, w) -> {
+                    if (w < all.length) setLook(all[w]);
+                    else languageMenu();
+                })
+                .setNegativeButton(tr("Close"), null).show();
+    }
+
+    /** The language picked: Automatic (the device's own), or one of them in its own name. */
+    private String languageName() {
+        String c = I18n.choice();
+        for (String[] l : I18n.LANGS) if (l[0].equals(c)) return l[1];
+        return tr("Automatic") + " (" + I18n.LANGS[I18n.system()][1] + ")";
+    }
+
+    /** The Language list: Automatic (the device's language), English, Español, … Kept as "language"; the bar, the
+     *  menus and the help change at once. */
+    private void languageMenu() {
+        String[] items = new String[I18n.LANGS.length + 1];
+        items[0] = tr("Automatic") + " (" + I18n.LANGS[I18n.system()][1] + ")";
+        int at = 0;
+        for (int i = 0; i < I18n.LANGS.length; i++) {
+            items[i + 1] = I18n.LANGS[i][1];
+            if (I18n.LANGS[i][0].equals(I18n.choice())) at = i + 1;
+        }
+        dialog().setTitle(tr("Language"))
+                .setSingleChoiceItems(items, at, (d, w) -> {
+                    String key = w == 0 ? "auto" : I18n.LANGS[w - 1][0];
+                    prefs.edit().putString("language", key).apply();
+                    I18n.set(key);
+                    d.dismiss();
+                    relabel();
+                })
+                .setNegativeButton(tr("Close"), null).show();
+    }
+
+    /** Every word on show again in the language in use (the dialogs take it as they open). */
+    private void relabel() {
+        updateButton.setText(tr("Update FM-1"));
+        speakButton.setText(tr("Speak"));
+        speakButton.setContentDescription(tr("Speak the screen"));
+        voiceButton.setText(tr("Voice"));
+        birdsButton.setText(tr(Birds.packInstalled(this) ? "Upload bird song" : "Get bird pack"));
+        sweetLight.setText(tr("Sweeten"));
+        staleButton.setText(tr("Get Knobs and Lights ›"));
+        spyglassButton.setText(tr("Spyglass"));
+        lookButton.setText(tr(look.label));
+        fullButton.setText(tr("Full screen"));
+        showMirror.setText(tr("Show mirror"));
+        staleText.setText(tr("This firmware has the older Big Screen: the screen only. For Big Knobs and Key Lights, install its new version."));
+        staleGet.setText(tr("Get it at aikellogg.com ›"));
+        mellotronButton.setText(soundLabel());
+        showMirrors();
+        showClamp();
+        showPanel();
+        showLink();
+        showUnits();
+        showPair();
+        shown = "";                                   // (the help page: drawn again)
+        update();
+        screen.invalidate();
+        bar.post(this::fitBar);
+    }
+
+    private void setLook(Codec.Look l) {
+        look = l;
+        lookButton.setText(tr(look.label));
         prefs.edit().putString("look", look.name()).apply();
         synchronized (this) {
             changed = true;
@@ -2865,7 +2961,7 @@ public class MainActivity extends Activity {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setPadding(0, dp(12), dp(24), dp(12));
         row.addView(t);
-        Button b = button("Get a Big Screen firmware at aikellogg.com \u203A", v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN))));
+        Button b = button(tr("Get a Big Screen firmware at aikellogg.com \u203A"), v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN))));
         b.setTextSize(22);
         b.setMinHeight(dp(60));
         b.setPadding(dp(20), dp(8), dp(20), dp(8));
@@ -2875,11 +2971,11 @@ public class MainActivity extends Activity {
 
     /** Any firmware without Big Screen: the big way to one (aikellogg.com, Make a Big Screen). */
     private void makeBig() {
-        TextView t = text("You need to install a Big Screen firmware of your choice.", 28, 0xffffd21f);
+        TextView t = text(tr("You need to install a Big Screen firmware of your choice."), 28, 0xffffd21f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setPadding(0, dp(8), 0, dp(8));
         panel.addView(t);
-        Button b = button("Choose one at aikellogg.com  \u203A", v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN))));
+        Button b = button(tr("Choose one at aikellogg.com  \u203A"), v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN))));
         b.setTextSize(26);
         b.setMinHeight(dp(64));
         b.setPadding(dp(24), dp(10), dp(24), dp(10));
@@ -2934,18 +3030,22 @@ public class MainActivity extends Activity {
     private String[] labels(Button b) {
         if (b == mellotronButton) {
             java.util.List<String> l = new java.util.ArrayList<>();
-            for (String x : Sounds.installed(this)) l.add(Rich.ID.equals(x) ? "Sound: Rich" : "Sound: " + x);
-            l.add("Sound: FM-1");
+            for (String x : Sounds.installed(this)) l.add(trf("Sound: {}", Rich.ID.equals(x) ? "Rich" : x));
+            l.add(trf("Sound: {}", "FM-1"));
             return l.toArray(new String[0]);
         }
         if (b == lookButton) {
             Codec.Look[] all = Codec.Look.values();
             String[] l = new String[all.length];
-            for (int i = 0; i < all.length; i++) l[i] = all[i].label;
+            for (int i = 0; i < all.length; i++) l[i] = tr(all[i].label);
             return l;
         }
+        if (b == clampButton) return new String[] {trf("Volume clamping: {}", "95%")};
         String[] l = labelsOf.get(b);
-        return l != null ? l : new String[] {b.getText().toString()};
+        if (l == null) return new String[] {b.getText().toString()};
+        String[] t = new String[l.length];                   // (kept in English: the words in the language in use)
+        for (int i = 0; i < l.length; i++) t[i] = tr(l[i]);
+        return t;
     }
 
     /** One row at a readable size (scale 0.75 or more), else the last buttons on a second row. */
@@ -3200,13 +3300,13 @@ public class MainActivity extends Activity {
                 float y = virtualKeys != null && virtualKeys.getVisibility() == View.VISIBLE ? getHeight() * 0.3f : getHeight() / 2f;
                 hint.setTextSize(dp(26));
                 hint.setColor(0xffffd60a);
-                canvas.drawText(piano ? "Playing the built-in AIK Piano" : "No FM-1 yet: plug it in", getWidth() / 2f, y, hint);
+                canvas.drawText(tr(piano ? "Playing the built-in AIK Piano" : "No FM-1 yet: plug it in"), getWidth() / 2f, y, hint);
                 hint.setTextSize(dp(18));
                 hint.setColor(0xffb0b0b0);
-                canvas.drawText(piano ? "Plug in an FM-1 or any USB synth: it's found at once" : "It's found at once", getWidth() / 2f, y + dp(40), hint);
+                canvas.drawText(tr(piano ? "Plug in an FM-1 or any USB synth: it's found at once" : "It's found at once"), getWidth() / 2f, y + dp(40), hint);
                 if (fm1Busy) {
                     hint.setColor(0xffff8a65);
-                    canvas.drawText("An FM-1 is plugged in, but another app has it open: close that app", getWidth() / 2f, y + dp(80), hint);
+                    canvas.drawText(tr("An FM-1 is plugged in, but another app has it open: close that app"), getWidth() / 2f, y + dp(80), hint);
                 }
                 return;
             }

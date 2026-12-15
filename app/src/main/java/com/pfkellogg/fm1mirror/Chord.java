@@ -60,7 +60,7 @@ final class Chord {
             if ((mask & (1 << root)) == 0) continue;
             for (int s = 0; s < SHAPES.length; s++) {
                 if (shapeMask(SHAPES[s], root) != mask) continue;
-                String name = NoteNames.pitchClass(root) + SUFFIX[s];
+                String name = NoteNames.pitchClass(root) + I18n.tr(SUFFIX[s]);   // (" major", " minor": in the language in use)
                 if (root == bass) return name;          // root position wins outright
                 if (best == null) best = name + " / " + NoteNames.pitchClass(bass);
             }
@@ -79,7 +79,7 @@ final class Chord {
         if (bass < 0) return null;
         int mask = mask(notes) & ~(1 << bass);
         int other = mask == 0 ? bass : Integer.numberOfTrailingZeros(mask);
-        return INTERVALS[(other - bass + 12) % 12];
+        return I18n.tr(INTERVALS[(other - bass + 12) % 12]);
     }
 
     /** The lower note's pitch class if these keys are an interval, else -1. */

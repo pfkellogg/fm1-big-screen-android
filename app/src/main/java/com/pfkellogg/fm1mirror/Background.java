@@ -37,7 +37,7 @@ public class Background extends Service {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Playing in the background", NotificationManager.IMPORTANCE_LOW));
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, I18n.tr("Playing in the background"), NotificationManager.IMPORTANCE_LOW));
             b = new Notification.Builder(this, CHANNEL);
         } else {
             b = new Notification.Builder(this);
@@ -46,11 +46,11 @@ public class Background extends Service {
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         Intent quit = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).setAction(QUIT);
         b.setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("FM-1 Big Screen is on")
-                .setContentText("Your keyboard keeps playing the FM-1. Tap to go back.")
+                .setContentTitle(I18n.tr("FM-1 Big Screen is on"))
+                .setContentText(I18n.tr("Your keyboard keeps playing the FM-1. Tap to go back."))
                 .setOngoing(true)
                 .setContentIntent(PendingIntent.getActivity(this, 0, open, imm))
-                .addAction(new Notification.Action.Builder(null, "Quit", PendingIntent.getActivity(this, 1, quit, imm)).build());
+                .addAction(new Notification.Action.Builder(null, I18n.tr("Quit"), PendingIntent.getActivity(this, 1, quit, imm)).build());
         try {
             if (Build.VERSION.SDK_INT >= 29)
                 startForeground(1, b.build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);

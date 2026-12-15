@@ -392,7 +392,7 @@ final class Mellotron {
 
     /** For the spyglass: the name, and the AIK Grand Piano's flavor ("AIK Grand Piano · Rick's flavor"). */
     static String labelOf(String id) {
-        return "piano".equals(id) ? "AIK Grand Piano \u00b7 " + Synth.SHORT[Synth.tuning] : nameOf(id);
+        return "piano".equals(id) ? "AIK Grand Piano \u00b7 " + I18n.tr(Synth.SHORT[Synth.tuning]) : nameOf(id);
     }
 
     /** The AIK Grand Piano follows the AIK Piano's flavor (Regular, Stretched, Rick's flavor, Adaptive). */

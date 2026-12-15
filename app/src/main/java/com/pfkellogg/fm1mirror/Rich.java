@@ -126,7 +126,7 @@ final class Rich {
                 c.disconnect();
                 continue;
             }
-            if (code != 200) throw new IOException("the download said " + code);
+            if (code != 200) throw new IOException(I18n.trf("the download said {}", code));
             break;
         }
         long total = c.getContentLengthLong(), got = 0;
