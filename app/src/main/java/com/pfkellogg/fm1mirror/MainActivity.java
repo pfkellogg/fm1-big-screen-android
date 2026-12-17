@@ -132,6 +132,13 @@ public class MainActivity extends Activity {
     private Glass glass;
     /** The keyboard on the screen (no MIDI keyboard here), and the flash that says something new was plugged in. */
     private VirtualKeys virtualKeys;
+    /** The keyboard's own controls beside the FM-1's screen, and (straight USB) the open one's. */
+    private ControlsView controlsView;
+    private volatile Controls usbControls;
+    /** When the FM-1's PLAY was last seen lit: it blinks on each beat while it plays. */
+    private volatile long playLit;
+    /** Straight USB: a MiniLab 3 was there at the last look. */
+    private boolean miniLabHere, labGone;
     private LinearLayout flashBox;
     private TextView flashTitle, flashName, flashNote;
     private long startedAt;
@@ -449,6 +456,20 @@ public class MainActivity extends Activity {
         knobsView = new Panel.PanelView(this, this::sendPanel);
         knobsView.asOverlay();
         stage.addView(knobsView, stage.indexOfChild(screen) + 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        controlsView = new ControlsView(this, new ControlsView.Out() {
+            @Override
+            public void send(byte[] m) {
+                if (inputs != null) inputs.virtual(route(), m);
+                else toFm1(m);
+            }
+
+            @Override
+            public void transport(String b) {
+                MainActivity.this.transport(b);
+            }
+        });
+        controlsView.setVisibility(View.GONE);
+        stage.addView(controlsView, stage.indexOfChild(knobsView) + 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         panelView = new Panel.PanelView(this, this::sendPanel) {
             @Override
             protected void onDraw(android.graphics.Canvas c) {
@@ -507,11 +528,78 @@ public class MainActivity extends Activity {
             }, Fm1Port.callbacks());
             inputs = new Inputs(mm, () -> runOnUiThread(this::showPair));
             inputs.onNewSynth = this::newSynth;
-            inputs.onNewKeyboard = n -> flash(tr("New MIDI keyboard found"), shortName(n), tr("It plays now"));
+            inputs.onNewKeyboard = n -> {
+                if (Controls.isMiniLab(n)) {
+                    prefs.edit().remove("minilab_off").apply();      // just plugged in: that's the one to play
+                    takeMiniLab(true);
+                }
+                flash(tr("New MIDI keyboard found"), shortName(n), tr("It plays now"));
+            };
             loadRoutes();
             pianoIfWanted();
             current = prefs.getInt("current", 0);
+            takeMiniLab(false);
         }
+    }
+
+    /** A MiniLab 3 plays the FM-1 by itself, unless it was unticked in MIDI (until it's plugged in again). */
+    private void takeMiniLab(boolean fresh) {
+        if (inputs == null || prefs.getBoolean("minilab_off", false)) return;
+        for (String n : inputs.froms()) {
+            if (!Controls.isMiniLab(n)) continue;
+            int at = -1;
+            for (int i = 0; i < inputs.routes.size(); i++) if (n.equals(inputs.inputOf(inputs.routes.get(i)))) at = i;
+            if (at < 0) {
+                Inputs.Route r = new Inputs.Route();
+                r.from = n;
+                r.to.add(Inputs.FM1);
+                inputs.routes.add(r);
+                at = inputs.routes.size() - 1;
+            } else if (!fresh) return;
+            current = at;
+            inputs.touched = n;
+            saveRoutes();
+            inputs.apply();
+            return;
+        }
+    }
+
+    /** The controls of the keyboard touched last (or the pair shown), beside the FM-1's screen; Big Knobs has the sides when it's on. */
+    private void showControls() {
+        Controls c = null;
+        if (link != null && mirrorOn && installer == null && !sideBySideNow() && knobsView.getVisibility() != View.VISIBLE) {
+            if (inputs == null) c = usbControls;
+            else {
+                if (inputs.touched != null) c = inputs.controls(inputs.touched);
+                Inputs.Route r = route();
+                String in = c != null || r == null ? null : inputs.inputOf(r);
+                if (in != null) c = inputs.controls(in);
+            }
+        }
+        controlsView.show(c, glass);
+    }
+
+    private final Runnable controlsTick = new Runnable() {
+        @Override
+        public void run() {
+            showControls();
+            main.postDelayed(this, controlsView.getVisibility() == View.VISIBLE ? 50 : 500);
+        }
+    };
+
+    /** Stop, Play or Rec touched beside the screen. The FM-1's PLAY starts and stops (2.5 s: a beat at 24 BPM). */
+    private void transport(String b) {
+        final int PLAY = 12, REC = 13;
+        boolean playing = System.currentTimeMillis() - playLit < 2500;
+        if (b.equals("Play") ? playing : b.equals("Stop") && !playing) return;
+        if (!b.equals("Rec")) playLit = playing ? 0 : System.currentTimeMillis();
+        int id = b.equals("Rec") ? REC : PLAY;
+        sendPanel(Panel.press(id, true));
+        main.postDelayed(() -> sendPanel(Panel.press(id, false)), 250);
+    }
+
+    private void seeLights(Panel.Lights l) {
+        if (l != null && (l.btns & 1 << 12) != 0) playLit = System.currentTimeMillis();
     }
 
     @Override
@@ -530,11 +618,14 @@ public class MainActivity extends Activity {
         }
         main.removeCallbacks(tick);
         main.post(tick);
+        main.removeCallbacks(controlsTick);
+        main.post(controlsTick);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        main.removeCallbacks(controlsTick);
         main.removeCallbacks(tick);
         // Another app on screen (flowkey, say), on a tablet, phone or TV, with an FM-1 here: keep playing it from the
         // keyboard; the notification keeps Android from closing the app. With no FM-1, or Back pressed: let go.
@@ -822,6 +913,7 @@ public class MainActivity extends Activity {
             UsbMidi uk = usbKeys;
             if (uk != null && (l == null || again || !uk.present(um))) {
                 usbKeys = null;
+                usbControls = null;
                 uk.close();
                 if (l != null) Keys.silence(l);
                 uk = null;
@@ -1051,6 +1143,13 @@ public class MainActivity extends Activity {
     /** The keyboard over straight USB ("" any, "-" none, else its name), playing the FM-1 through `l` like Keys. */
     private UsbMidi openUsbKeys(Fm1Port l) {
         String from = prefs.getString("keys", "");
+        // a MiniLab 3 is taken by itself, unless another was picked while it was there (until it's plugged in again)
+        String lab = null;
+        for (android.hardware.usb.UsbDevice d : UsbMidi.devices(um)) if (Controls.isMiniLab(UsbMidi.name(d))) lab = UsbMidi.name(d);
+        if (lab != null && !miniLabHere && labGone) prefs.edit().remove("minilab_off").apply();
+        miniLabHere = lab != null;
+        labGone |= lab == null;
+        if (lab != null && !prefs.getBoolean("minilab_off", false)) from = lab;
         if (from.equals("-")) return null;
         for (android.hardware.usb.UsbDevice d : UsbMidi.devices(um)) {
             if (l.usb != null && d.getDeviceId() == l.usb.device.getDeviceId()) continue;
@@ -1062,7 +1161,10 @@ public class MainActivity extends Activity {
             }
             int channel = keysChannel();
             Keys.Filter filter = new Keys.Filter();
+            Controls ctl = new Controls(n);
+            Controls.Stream shown = ctl.new Stream(false);
             UsbMidi m = UsbMidi.open(um, d, (data, offset, count) -> {
+                shown.feed(data, offset, count);
                 byte[] pass = filter.pass(data, offset, count, channel);
                 if (pass.length == 0) return;
                 played.keys.feed(pass, 0, pass.length);
@@ -1080,7 +1182,10 @@ public class MainActivity extends Activity {
                     // the FM-1 went: the link notices
                 }
             });
-            if (m != null) return m;
+            if (m != null) {
+                usbControls = ctl;
+                return m;
+            }
         }
         return null;
     }
@@ -1135,7 +1240,10 @@ public class MainActivity extends Activity {
                         pickChannel();
                         return;
                     }
-                    prefs.edit().putString("keys", which == 0 ? "" : which == none ? "-" : names.get(which - 1)).apply();
+                    String pick = which == 0 ? "" : which == none ? "-" : names.get(which - 1);
+                    boolean other = false;       // another one, with a MiniLab 3 here: it isn't taken by itself then
+                    for (String n : names) other |= Controls.isMiniLab(n) && !Controls.isMiniLab(pick);
+                    prefs.edit().putString("keys", pick).putBoolean("minilab_off", other).apply();
                     keysChanged = true;
                 })
                 .show();
@@ -1300,6 +1408,8 @@ public class MainActivity extends Activity {
             f.setTextSize(17);
             f.setChecked(pair != null);
             f.setOnCheckedChangeListener((x, on) -> {
+                if (Controls.isMiniLab(from)) prefs.edit().putBoolean("minilab_off", !on).apply();
+                if (on) inputs.touched = from;
                 if (on) {
                     Inputs.Route r = new Inputs.Route();
                     r.from = from;
@@ -1571,6 +1681,7 @@ public class MainActivity extends Activity {
         }
         Panel.Lights lit = Panel.lights(m);
         if (lit != null) {
+            seeLights(lit);
             panelView.setLights(lit);
             return;
         }
@@ -1620,6 +1731,7 @@ public class MainActivity extends Activity {
                 return;
             }
             if (got == Fm1Base.LIGHTS) {
+                seeLights(Fm1Base.lights);
                 panelView.setLights(Fm1Base.lights);
                 return;
             }

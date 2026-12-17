@@ -1,0 +1,6 @@
+<devices>
+    <device manufacturer="M-Audio" product="Keystation 49 MK3" name="Keystation 49 MK3">
+        <output-port name="USB MIDI" />
+        <output-port name="Transport" />
+    </device>
+</devices>

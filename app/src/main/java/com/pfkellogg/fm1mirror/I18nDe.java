@@ -6,6 +6,20 @@ final class I18nDe {
     private I18nDe() {}
 
     static final String[] T = {
+        "Program", "Programm",
+        "Pad {}", "Pad {}",
+        "Knob {}", "Regler {}",
+        "Slider {}", "Schieber {}",
+        "Pitch", "Tonhöhe",
+        "Main knob", "Hauptregler",
+        "Pressed", "Gedrückt",
+        "Mod", "Modulation",
+        "Volume", "Lautstärke",
+        "Pedal", "Pedal",
+        "Ready", "Bereit",
+        "Stop", "Stopp",
+        "Play", "Start",
+        "Rec", "Aufn.",
         "Playing in the background", "Spielt im Hintergrund",
         "FM-1 Big Screen is on", "FM-1 Big Screen läuft",
         "Your keyboard keeps playing the FM-1. Tap to go back.", "Dein Keyboard spielt das FM-1 weiter. Tippen, um zurückzukehren.",

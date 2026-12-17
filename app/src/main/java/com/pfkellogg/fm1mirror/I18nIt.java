@@ -6,6 +6,20 @@ final class I18nIt {
     private I18nIt() {}
 
     static final String[] T = {
+        "Program", "Programma",
+        "Pad {}", "Pad {}",
+        "Knob {}", "Manopola {}",
+        "Slider {}", "Cursore {}",
+        "Pitch", "Intonazione",
+        "Main knob", "Manopola principale",
+        "Pressed", "Premuta",
+        "Mod", "Modulazione",
+        "Volume", "Volume",
+        "Pedal", "Pedale",
+        "Ready", "Pronto",
+        "Stop", "Stop",
+        "Play", "Play",
+        "Rec", "Reg.",
         "Playing in the background", "In riproduzione in background",
         "FM-1 Big Screen is on", "FM-1 Big Screen è attivo",
         "Your keyboard keeps playing the FM-1. Tap to go back.", "La tua tastiera continua a suonare l'FM-1. Tocca per tornare.",

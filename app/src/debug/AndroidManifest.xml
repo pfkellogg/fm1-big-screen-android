@@ -15,5 +15,25 @@
             </intent-filter>
             <meta-data android:name="android.media.midi.MidiDeviceService" android:resource="@xml/simulator" />
         </service>
+        <service
+            android:name=".FakeKeyboard"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_MIDI_DEVICE_SERVICE">
+            <intent-filter>
+                <action android:name="android.media.midi.MidiDeviceService" />
+            </intent-filter>
+            <meta-data android:name="android.media.midi.MidiDeviceService" android:resource="@xml/fake_minilab" />
+        </service>
+        <service
+            android:name=".FakeKeystation"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_MIDI_DEVICE_SERVICE">
+            <intent-filter>
+                <action android:name="android.media.midi.MidiDeviceService" />
+            </intent-filter>
+            <meta-data android:name="android.media.midi.MidiDeviceService" android:resource="@xml/fake_keystation" />
+        </service>
     </application>
 </manifest>

@@ -60,6 +60,8 @@ final class Inputs {
     private final Runnable changed;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Map<Integer, Dev> open = new HashMap<>();
+    /** How many times in a row a device (by id) couldn't be opened. */
+    private final Map<Integer, Integer> failed = new HashMap<>();
     /** The TO devices' MIDI ins open now, by name (read from MIDI threads). */
     private final Map<String, MidiInputPort> sinks = new ConcurrentHashMap<>();
 
@@ -69,6 +71,7 @@ final class Inputs {
         final String name;
         final MidiDevice device;
         final Played played = new Played();
+        final Controls controls;
         final List<MidiOutputPort> ports = new ArrayList<>();
         volatile Set<String> targets;
         MidiInputPort in;
@@ -76,6 +79,7 @@ final class Inputs {
         Dev(MidiDeviceInfo info, MidiDevice device) {
             this.info = info;
             this.name = name(info);
+            this.controls = new Controls(this.name);
             this.device = device;
         }
 
@@ -122,6 +126,7 @@ final class Inputs {
         @Override
         public void onDeviceRemoved(MidiDeviceInfo info) {
             present.remove(name(info));
+            failed.remove(info.getId());
             Dev d = open.remove(info.getId());
             if (d != null) d.close();
             apply();
@@ -258,6 +263,15 @@ final class Inputs {
         return n;
     }
 
+    /** The keyboard (of a pair) touched last: its controls show beside the FM-1's screen. */
+    volatile String touched;
+
+    /** Its controls; null if it isn't open, or isn't a pair's keyboard any more. */
+    Controls controls(String name) {
+        for (Dev d : open.values()) if (d.name.equals(name) && d.targets != null) return d.controls;
+        return null;
+    }
+
     /** The sound an FM-1 says it's playing, while it keeps saying it. */
     String fm1Sound() {
         for (Dev d : open.values()) {
@@ -273,7 +287,16 @@ final class Inputs {
         if (isSelf(info) || open.containsKey(info.getId()) || info.getId() == fm1Id) return;
         if (info.getOutputPortCount() == 0 && info.getInputPortCount() == 0) return;
         mm.openDevice(info, device -> {
-            if (device == null) return;
+            if (device == null) {
+                // Android didn't manage it this time (just plugged in, or the app just started): again, while it's here
+                int n = failed.merge(info.getId(), 1, Integer::sum);
+                if (n <= 10) ui.postDelayed(() -> {
+                    for (MidiDeviceInfo i : mm.getDevices()) if (i.getId() == info.getId()) consider(i);
+                }, 1000);
+                android.util.Log.i("FM1Mirror", "couldn't open " + name(info) + ", try " + n);
+                return;
+            }
+            failed.remove(info.getId());
             if (open.containsKey(info.getId())) {
                 try {
                     device.close();
@@ -286,10 +309,14 @@ final class Inputs {
                 MidiOutputPort port = device.openOutputPort(k);
                 if (port == null) continue;
                 Played.Stream stream = d.played.stream(d.name);
+                final boolean transport = Controls.isTransport(d.name, k);
+                final Controls.Stream shown = k == 0 || transport ? d.controls.new Stream(transport) : null;
                 port.connect(new MidiReceiver() {
                     @Override
                     public void onSend(byte[] data, int offset, int count, long timestamp) {
                         Set<String> to = d.targets;
+                        if (shown != null && shown.feed(data, offset, count) && to != null) touched = d.name;
+                        if (transport) return;   // (a Keystation's Play, Stop...: shown, not notes to play)
                         if (to != null) forward(d.name, to, data, offset, count);
                         stream.feed(data, offset, count);
                     }

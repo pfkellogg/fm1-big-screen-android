@@ -6,6 +6,20 @@ final class I18nEs {
     private I18nEs() {}
 
     static final String[] T = {
+        "Program", "Programa",
+        "Pad {}", "Pad {}",
+        "Knob {}", "Perilla {}",
+        "Slider {}", "Deslizador {}",
+        "Pitch", "Tono",
+        "Main knob", "Perilla principal",
+        "Pressed", "Pulsada",
+        "Mod", "Modulación",
+        "Volume", "Volumen",
+        "Pedal", "Pedal",
+        "Ready", "Listo",
+        "Stop", "Parar",
+        "Play", "Tocar",
+        "Rec", "Grabar",
         "Playing in the background", "Sonando en segundo plano",
         "FM-1 Big Screen is on", "FM-1 Big Screen está activo",
         "Your keyboard keeps playing the FM-1. Tap to go back.", "Tu teclado sigue tocando el FM-1. Toca para volver.",

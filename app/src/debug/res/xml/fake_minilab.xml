@@ -1,0 +1,5 @@
+<devices>
+    <device manufacturer="Arturia" product="Minilab3" name="Arturia Minilab3">
+        <output-port name="MIDI" />
+    </device>
+</devices>
