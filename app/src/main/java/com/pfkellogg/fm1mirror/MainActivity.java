@@ -79,6 +79,8 @@ public class MainActivity extends Activity {
     private volatile String sound;
 
     private volatile Fm1Port link;
+    /** Test builds only (adb: am start ... --ez grid true): a moving grid, like DARK-1's, with no FM-1. */
+    private volatile boolean testGrid;
     private volatile long opened;
     private volatile boolean lost, running;
     /** The FM-1 answered Charles Vestal's mirror (Fm1Base: fm1-base firmware with mirror = true): keep it on. */
@@ -387,6 +389,7 @@ public class MainActivity extends Activity {
 
         stage = new FrameLayout(this);
         screen = new ScreenView(this);
+        if (getPackageName().endsWith(".demo") && getIntent().getBooleanExtra("grid", false)) startTestGrid();
         screen.setOnTouchListener((v, e) -> {
             touchX = e.getX();
             touchY = e.getY();
@@ -3303,6 +3306,42 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Test builds only: DARK-1-like moving perspective grid at ~30 fps, a still bar at the top (small changes when "calm"
+     *  is asked: --ez calm true moves only a little cursor). */
+    private void startTestGrid() {
+        testGrid = true;
+        final boolean calm = getIntent().getBooleanExtra("calm", false);
+        if (getIntent().getBooleanExtra("old", false)) screen.SMOOTH_BUDGET_MS = Long.MAX_VALUE / 1000000000L;
+        Thread t = new Thread(() -> {
+            final int n = Codec.SIZE;
+            final int[] next = new int[n * n];
+            for (int f = 0; ; f++) {
+                {
+                    for (int y = 0; y < n; y++)
+                        for (int x = 0; x < n; x++) {
+                            int c = 0xff0a1430;
+                            if (y < 30) c = (x / 8 % 2 == 0) ? 0xffffd60a : 0xff202020;
+                            else if (!calm && y > 90) {
+                                double z = 4000.0 / (y - 80), wx = (x - n / 2) * z / 40;
+                                if (((int) (z + f * 0.8) % 10 == 0) || ((int) Math.floor(wx + 1000) % 6 == 0)) c = 0xff40a0ff;
+                            } else if (calm && y > 100 && y < 112 && x > 100 && x < 100 + (f % 30) * 3) c = 0xffffffff;
+                            next[y * n + x] = c;
+                        }
+                }
+                synchronized (MainActivity.this) {
+                    System.arraycopy(next, 0, pixels, 0, next.length);
+                    changed = true;
+                }
+                testFrameAt = android.os.SystemClock.uptimeMillis();
+                if (screen != null) screen.postInvalidateOnAnimation();
+                try { Thread.sleep(33); } catch (InterruptedException e) { return; }
+            }
+        }, "TestGrid");
+        t.setDaemon(true);
+        t.start();
+    }
+    private volatile long testFrameAt;
+
     /** The FM-1's 240x240 screen, the biggest square that fits; nearest scaling keeps its letters crisp blocks,
      *  and Smooth draws a bigger, smoothed copy instead. */
     private final class ScreenView extends View {
@@ -3317,11 +3356,20 @@ public class MainActivity extends Activity {
          *  picture waiting for it, the last one it smoothed, its work and the finished copy the screen takes from. */
         private final Object smoothLock = new Object();
         private int[] smoothWant;
+        private long smoothWantAt, smoothShownAt;
         private final int[] smoothFrom = new int[Codec.SIZE * Codec.SIZE];
         private boolean smoothedOnce;
         private final int[] smoothWork = new int[smoothSize * smoothSize], smoothDone = new int[smoothSize * smoothSize];
         /** The smooth picture has been drawn once (until then the plain one shows). */
         private boolean smoothReady;
+        /** The smooth picture is today's: false while the screen changes too much to smooth in time (DARK-1's moving
+         *  grid, a busy animation); the plain picture shows then, softened, and Smooth catches up once it calms. */
+        private volatile boolean smoothFresh = true;
+        /** How long smoothing takes on this device, ns per FM-1 pixel (measured; starts at a small tablet's). */
+        private double smoothNsPerPixel = 6000;
+        /** Smoothing one picture may take this long; more and it would show late (1.6.37). */
+        private static final long SMOOTH_CALM_MS = 250;
+        private long SMOOTH_BUDGET_MS = 120;   // (test builds: --ez old true = 1.6.36's way, never skipped)
         private Thread smoother;
 
         ScreenView(Context c) {
@@ -3333,6 +3381,7 @@ public class MainActivity extends Activity {
         private void smoothLater(int[] picture) {
             synchronized (smoothLock) {
                 smoothWant = picture;
+                smoothWantAt = android.os.SystemClock.uptimeMillis();
                 smoothLock.notify();
             }
             if (smoother == null) {
@@ -3344,40 +3393,88 @@ public class MainActivity extends Activity {
         }
 
         /** Only around what changed since the last one, each spot by itself (1.6.36; before, one box around them all: a knob
-         *  turning redid nearly the whole screen, and the picture fell behind). */
+         *  turning redid nearly the whole screen, and the picture fell behind). 1.6.37: when a picture would take longer
+         *  than SMOOTH_BUDGET_MS to smooth (nearly all of it changing, frame after frame), it isn't smoothed: the plain
+         *  picture shows at once, softened, and the newest is smoothed whole after SMOOTH_CALM_MS without such a change. */
         private void smoothing() {
             final int n = Codec.SIZE;
+            int[] latest = null;     // the newest picture while Smooth is behind
+            long latestAt = 0, aAt;
+            long bigAt = 0;          // when the last too-big change came
             while (true) {
                 int[] a;
+                boolean catchUp = false;
                 synchronized (smoothLock) {
                     while (smoothWant == null) {
+                        long wait = 0;
+                        if (latest != null) {
+                            wait = SMOOTH_CALM_MS - (android.os.SystemClock.uptimeMillis() - bigAt);
+                            if (wait <= 0) break;
+                        }
                         try {
-                            smoothLock.wait();
+                            smoothLock.wait(Math.max(0, wait));
                         } catch (InterruptedException e) {
                             return;
                         }
                     }
-                    a = smoothWant;
-                    smoothWant = null;
+                    if (smoothWant != null) {
+                        a = smoothWant;
+                        aAt = smoothWantAt;
+                        smoothWant = null;
+                    } else {          // calm again: smooth the newest picture whole
+                        a = latest;
+                        aAt = latestAt;
+                        catchUp = true;
+                    }
                 }
-                java.util.List<int[]> boxes = smoothedOnce ? Codec.changes(smoothFrom, a, n)
+                java.util.List<int[]> boxes = smoothedOnce && !catchUp && latest == null ? Codec.changes(smoothFrom, a, n)
                         : java.util.Collections.singletonList(new int[] {0, 0, n, n});
                 if (boxes.isEmpty()) continue; // nothing changed
+                if (smoothedOnce && !catchUp) {
+                    // behind already: measure this change against the newest picture (a cursor blinking won't keep
+                    // Smooth from catching up; only another big change does)
+                    java.util.List<int[]> step = latest != null ? Codec.changes(latest, a, n) : boxes;
+                    long area = 0;
+                    for (int[] b : step) area += (long) (b[2] - b[0]) * (b[3] - b[1]);
+                    boolean tooBig = area * smoothNsPerPixel / 1e6 > SMOOTH_BUDGET_MS;
+                    if (tooBig) bigAt = android.os.SystemClock.uptimeMillis();
+                    if (tooBig || latest != null) {
+                        latest = a;
+                        latestAt = aAt;
+                        if (smoothFresh) {
+                            smoothFresh = false;
+                            post(this::invalidate);
+                        }
+                        continue;
+                    }
+                }
+                long t0 = System.nanoTime();
                 smoothedOnce = true;
+                latest = null;
                 System.arraycopy(a, 0, smoothFrom, 0, a.length);
+                long done = 0;
                 for (int[] b : boxes) {
                     final int[] r = Codec.smoothInto(a, n, smoothWork, b[0], b[1], b[2], b[3]);
+                    done += (long) (b[2] - b[0]) * (b[3] - b[1]);
                     synchronized (smoothDone) {
                         for (int y = r[1]; y < r[3]; y++)
                             System.arraycopy(smoothWork, y * smoothSize + r[0], smoothDone, y * smoothSize + r[0], r[2] - r[0]);
                     }
+                    final boolean fresh = b == boxes.get(boxes.size() - 1);
+                    final long at = aAt;
                     post(() -> {
                         synchronized (smoothDone) {
                             smooth.setPixels(smoothDone, r[1] * smoothSize + r[0], smoothSize, r[0], r[1], r[2] - r[0], r[3] - r[1]);
                         }
                         smoothReady = true;
+                        if (fresh) smoothFresh = true;
+                        smoothShownAt = at;
                         invalidate();
                     });
+                }
+                if (done >= 2000) {   // learn this device's speed from real work (small spots are mostly overhead)
+                    double ns = (System.nanoTime() - t0) / (double) done;
+                    smoothNsPerPixel = smoothNsPerPixel * 0.7 + ns * 0.3;
                 }
             }
         }
@@ -3394,7 +3491,7 @@ public class MainActivity extends Activity {
             }
             canvas.drawColor(BG);
             if (!mirrorOn) return;
-            if (link == null) { // (the spyglass is on, so there's no panel saying what to do)
+            if (link == null && !testGrid) { // (the spyglass is on, so there's no panel saying what to do)
                 hint.setColor(0xff9a9a9a);
                 hint.setTextSize(dp(20));
                 hint.setTextAlign(Paint.Align.CENTER);
@@ -3428,8 +3525,12 @@ public class MainActivity extends Activity {
             int x = (getWidth() - side) / 2, y = (getHeight() - side) / 2;
             dst.set(x, y, x + side, y + side);
             boolean sm = smoothOn && smoothReady;
-            paint.setFilterBitmap(sm);
-            canvas.drawBitmap(sm ? smooth : bitmap, sm ? smoothSrc : src, dst, paint);
+            paint.setFilterBitmap(sm);   // (behind: the plain picture, softened by the GPU, at the same size: no lag, no jump)
+            boolean now = sm && smoothFresh;
+            canvas.drawBitmap(now ? smooth : bitmap, now ? smoothSrc : src, dst, paint);
+            if (testGrid)
+                android.util.Log.i("SmoothTest", (now ? "smooth" : "plain") + " age=" + (android.os.SystemClock.uptimeMillis()
+                        - (now ? smoothShownAt : testFrameAt)) + " nsPerPx=" + (int) smoothNsPerPixel);
         }
 
         /** Every FM-1's screen at once, in as many columns as make them biggest; the one picked framed in yellow. */
