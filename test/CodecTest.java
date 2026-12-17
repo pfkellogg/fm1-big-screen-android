@@ -42,6 +42,15 @@ public class CodecTest {
         int[] stairs = new int[64];
         Arrays.fill(stairs, 0xff000000);
         for (int y = 0; y < 8; y++) for (int x = y; x < 8; x++) stairs[y * 8 + x] = 0xffffffff;
+        // Two spots far apart: two boxes, and the picture as if it was all smoothed again.
+        int[] was = new int[240 * 240], now = new int[240 * 240];
+        java.util.Arrays.fill(was, 0xff000000);
+        java.util.Arrays.fill(now, 0xff000000);
+        for (int k = 0; k < 6; k++) now[60 * 240 + 200 + k] = now[(200 + k) * 240 + 90] = 0xffffffff;
+        int[] parts = Codec.smooth(was, 240).clone();
+        java.util.List<int[]> boxes = Codec.changes(was, now, 240);
+        for (int[] b : boxes) Codec.smoothInto(now, 240, parts, b[0], b[1], b[2], b[3]);
+        check(boxes.size() == 2 && java.util.Arrays.equals(parts, Codec.smooth(now, 240)), "smooth redoes only the spots that changed");
         int[] st = Codec.smooth(stairs, 8);
         check(st[4 * 32 * 4 + 4 * 4] != 0xff000000 && (st[0] >>> 24) == 0xff, "smooth keeps the picture opaque and softens a diagonal");
         byte[] info = {(byte) 0xf0, 0x7d, 'F', 'L', 1, 'F', 'E', 'L', 'U', 'C', 'C', 'A', ' ', 'S', 'L', 'O', 'O', 'P', ' ', '2', '.', '8', '.', '4', 0, 6, 40, (byte) 0xf7};

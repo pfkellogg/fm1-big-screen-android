@@ -155,6 +155,46 @@ final class Codec {
         return new int[] {ox0, oy0, ox1, oy1};
     }
 
+    /**
+     * Where `now` differs from `before`: boxes {x0, y0, x1, y1}, one for each separate spot. A knob turning changes its
+     * number at the bottom and its bar at the top: two small boxes, not one over the whole screen between them.
+     */
+    static java.util.List<int[]> changes(int[] before, int[] now, int size) {
+        final int near = 10; // closer than this, smoothing them together costs less (each box reaches some pixels around)
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        for (int[] band : spans(before, now, size, true, 0, size, near))
+            for (int[] part : spans(before, now, size, false, band[0], band[1], near)) {
+                // the rows this part really uses
+                int y0 = band[1], y1 = band[0];
+                for (int y = band[0]; y < band[1]; y++)
+                    for (int x = part[0]; x < part[1]; x++)
+                        if (before[y * size + x] != now[y * size + x]) {
+                            y0 = Math.min(y0, y);
+                            y1 = y + 1;
+                            break;
+                        }
+                out.add(new int[] {part[0], y0, part[1], y1});
+            }
+        return out;
+    }
+
+    /** The changed stretches of rows (or of columns, between rows from and to), joined when fewer than `near` apart. */
+    private static java.util.List<int[]> spans(int[] before, int[] now, int size, boolean rows, int from, int to, int near) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        int[] last = null;
+        for (int i = 0; i < size; i++) {
+            boolean differs = false;
+            for (int j = rows ? 0 : from; j < (rows ? size : to) && !differs; j++) {
+                int at = rows ? i * size + j : j * size + i;
+                differs = before[at] != now[at];
+            }
+            if (!differs) continue;
+            if (last != null && i - last[1] < near) last[1] = i + 1;
+            else out.add(last = new int[] {i, i + 1});
+        }
+        return out;
+    }
+
     /** The firmware's own name, if this is its answer to ASK_INFO: "FELUCCA SLOOP 2.8.4", then other things. */
     static String firmwareInfo(byte[] m) {
         int n = m.length;

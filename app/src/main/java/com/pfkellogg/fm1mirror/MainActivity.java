@@ -3343,7 +3343,8 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** Only around what changed since the last one: a key bar lighting up costs next to nothing. */
+        /** Only around what changed since the last one, each spot by itself (1.6.36; before, one box around them all: a knob
+         *  turning redid nearly the whole screen, and the picture fell behind). */
         private void smoothing() {
             final int n = Codec.SIZE;
             while (true) {
@@ -3359,35 +3360,25 @@ public class MainActivity extends Activity {
                     a = smoothWant;
                     smoothWant = null;
                 }
-                int x0 = n, y0 = n, x1 = 0, y1 = 0;
-                if (!smoothedOnce) {
-                    x0 = y0 = 0;
-                    x1 = y1 = n;
-                } else {
-                    for (int y = 0; y < n; y++)
-                        for (int x = 0; x < n; x++)
-                            if (a[y * n + x] != smoothFrom[y * n + x]) {
-                                x0 = Math.min(x0, x);
-                                x1 = Math.max(x1, x + 1);
-                                y0 = Math.min(y0, y);
-                                y1 = Math.max(y1, y + 1);
-                            }
-                    if (x1 <= x0) continue; // nothing changed
-                }
+                java.util.List<int[]> boxes = smoothedOnce ? Codec.changes(smoothFrom, a, n)
+                        : java.util.Collections.singletonList(new int[] {0, 0, n, n});
+                if (boxes.isEmpty()) continue; // nothing changed
                 smoothedOnce = true;
                 System.arraycopy(a, 0, smoothFrom, 0, a.length);
-                final int[] r = Codec.smoothInto(a, n, smoothWork, x0, y0, x1, y1);
-                synchronized (smoothDone) {
-                    for (int y = r[1]; y < r[3]; y++)
-                        System.arraycopy(smoothWork, y * smoothSize + r[0], smoothDone, y * smoothSize + r[0], r[2] - r[0]);
-                }
-                post(() -> {
+                for (int[] b : boxes) {
+                    final int[] r = Codec.smoothInto(a, n, smoothWork, b[0], b[1], b[2], b[3]);
                     synchronized (smoothDone) {
-                        smooth.setPixels(smoothDone, r[1] * smoothSize + r[0], smoothSize, r[0], r[1], r[2] - r[0], r[3] - r[1]);
+                        for (int y = r[1]; y < r[3]; y++)
+                            System.arraycopy(smoothWork, y * smoothSize + r[0], smoothDone, y * smoothSize + r[0], r[2] - r[0]);
                     }
-                    smoothReady = true;
-                    invalidate();
-                });
+                    post(() -> {
+                        synchronized (smoothDone) {
+                            smooth.setPixels(smoothDone, r[1] * smoothSize + r[0], smoothSize, r[0], r[1], r[2] - r[0], r[3] - r[1]);
+                        }
+                        smoothReady = true;
+                        invalidate();
+                    });
+                }
             }
         }
 
