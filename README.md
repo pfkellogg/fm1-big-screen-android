@@ -36,6 +36,21 @@ On the other end, my app catches the screen and makes it readable: as big as you
 high-contrast colours if you want, with the spyglass for notes and chords beside it. FM-1 Big Screen runs on Mac, Windows,
 Linux and Android, and iPhone and iPad are coming.
 
+### Each keyboard its own sound, and several FM-1s (1.6.38 to 1.6.40)
+
+- **Each keyboard plays its own sound** (1.6.40, pushed, not released yet). In the **MIDI** menu, under each keyboard
+  ticked: **1 2 3 Dr** pick the FM-1 track it plays (on SLOOP, channels 1, 2, 3 play tracks 1, 2, 3; 10 the drums), and
+  with a sound from this device picked (Violin, say) a button for that sound. It says where the sound comes from: *Its
+  sound: FM-1 track 1*. Tap the lit button again: off. While a keyboard plays one of the FM-1's tracks, the FM-1 stays
+  up even with the Mellotron on.
+- **Another FM-1 plugged in doesn't play yours by itself** (1.6.39): ticked as a keyboard, it starts with nothing
+  under it, so its notes and its sequencer don't reach the app's FM-1 unless you tick it.
+- **An FM-1 shows the firmware it runs** when its USB name is another one's (a firmware built from HYP-1 or Felucca
+  keeps that name): *RedtailWorks HYP-1 FM-1 (USB) · DARK-1*.
+- **Each device listed once** (1.6.38).
+- The FM-1 the app shows the screen of isn't in the list as a keyboard: it's the **FM-1 (this app's FM-1)** under each
+  keyboard.
+
 ### Speak the screen (new in 1.6.27, for blind and low-vision players)
 
 Tap **Speak** on the bar (or press **V** on a keyboard) and the app reads the FM-1's screen out loud: the whole
