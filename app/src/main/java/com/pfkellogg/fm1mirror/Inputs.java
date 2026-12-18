@@ -214,10 +214,11 @@ final class Inputs {
         return found;
     }
 
-    /** The keyboards (devices that send MIDI), keyboards first. */
+    /** The keyboards (devices that send MIDI), keyboards first. Each name once: Android can list one device twice (a
+     *  firmware that restarts its USB, a stale entry after a replug), and the routes go by name anyway. */
     List<String> froms() {
         List<String> n = new ArrayList<>();
-        for (MidiDeviceInfo i : sorted(true)) if (i.getId() != fm1Id) n.add(name(i));
+        for (MidiDeviceInfo i : sorted(true)) if (i.getId() != fm1Id && !n.contains(name(i))) n.add(name(i));
         return n;
     }
 
@@ -226,7 +227,7 @@ final class Inputs {
         List<String> n = new ArrayList<>();
         n.add(FM1);
         n.add(PIANO);
-        for (MidiDeviceInfo i : sorted(false)) if (i.getId() != fm1Id) n.add(name(i));
+        for (MidiDeviceInfo i : sorted(false)) if (i.getId() != fm1Id && !n.contains(name(i))) n.add(name(i));
         return n;
     }
 

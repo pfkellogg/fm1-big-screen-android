@@ -1224,10 +1224,12 @@ public class MainActivity extends Activity {
         Fm1Port l = link;
         List<String> names = new ArrayList<>();
         if (mm != null) {
-            for (MidiDeviceInfo i : Keys.sources(mm, l == null ? null : l.info)) names.add(Fm1Port.name(i));
+            for (MidiDeviceInfo i : Keys.sources(mm, l == null ? null : l.info))
+                if (!names.contains(Fm1Port.name(i))) names.add(Fm1Port.name(i));   // (one device listed twice by Android: once)
         } else {
             for (android.hardware.usb.UsbDevice d : UsbMidi.devices(um))
-                if (l == null || l.usb == null || d.getDeviceId() != l.usb.device.getDeviceId()) names.add(UsbMidi.name(d));
+                if ((l == null || l.usb == null || d.getDeviceId() != l.usb.device.getDeviceId()) && !names.contains(UsbMidi.name(d)))
+                    names.add(UsbMidi.name(d));
         }
         List<String> items = new ArrayList<>();
         items.add(tr("Any keyboard plugged in"));
