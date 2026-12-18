@@ -246,7 +246,10 @@ final class Inputs {
     /** The keyboard a pair means, among those there are now ("" is the first keyboard); null if none. */
     String inputOf(Route r) {
         List<String> f = froms();
-        if (r.from.isEmpty()) return f.isEmpty() ? null : f.get(0);
+        if (r.from.isEmpty()) {     // "any keyboard": a keyboard, never another FM-1 (it would play this FM-1 by itself)
+            for (String n : f) if (!isFm1(n)) return n;
+            return null;
+        }
         return f.contains(r.from) ? r.from : null;
     }
 

@@ -1418,7 +1418,9 @@ public class MainActivity extends Activity {
                 if (on) {
                     Inputs.Route r = new Inputs.Route();
                     r.from = from;
-                    r.to.add(Inputs.FM1); // (playing the FM-1 is what this app is for)
+                    // (playing the FM-1 is what this app is for; but another FM-1 starts unticked: its own notes and
+                    // sequencer would play this FM-1 by itself)
+                    if (!Inputs.isFm1(from)) r.to.add(Inputs.FM1);
                     inputs.routes.add(r);
                     current = inputs.routes.size() - 1;
                 } else {
