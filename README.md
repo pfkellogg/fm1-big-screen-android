@@ -38,6 +38,8 @@ Linux and Android, and iPhone and iPad are coming.
 
 ### Each keyboard its own sound, and several FM-1s (1.6.38 to 1.6.40)
 
+Video: [FM-1 Big Screen - Features](https://youtu.be/xZdgauVCSk4) (shown on the Mac: one track per keyboard, the app's sitar, Ableton Live, FL Studio and GarageBand playing the FM-1 track by track, and FM-1 Knobs). Also in [Español](https://youtu.be/Lg2SYPOCkr4), [Deutsch](https://youtu.be/XmeniVWFvqc) and [日本語](https://youtu.be/BZkk6NAmtUo); [Short](https://youtube.com/shorts/nabxU0B1HXI).
+
 - **Each keyboard plays its own sound** (1.6.40, pushed, not released yet). In the **MIDI** menu, under each keyboard
   ticked: **1 2 3 Dr** pick the FM-1 track it plays (on SLOOP, channels 1, 2, 3 play tracks 1, 2, 3; 10 the drums), and
   with a sound from this device picked (Violin, say) a button for that sound. It says where the sound comes from: *Its
