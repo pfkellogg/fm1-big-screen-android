@@ -37,6 +37,23 @@ final class Inputs {
     static final class Route {
         String from = "";
         final Set<String> to = new TreeSet<>();
+        /** Its own FM-1 track (its own sound): 1, 2, 3 (SLOOP's tracks, on that channel), 10 the drums; APP_SOUND the
+         *  app's own sound (the Mellotron sound picked); 0 as the MIDI menu's channel says. */
+        int track;
+    }
+
+    static final int APP_SOUND = 100;
+
+    /** A keyboard's own track (0: none). */
+    int trackOf(String from) {
+        for (Route r : routes) if (r.from.equals(from)) return r.track;
+        return 0;
+    }
+
+    /** A keyboard plays one of the FM-1's tracks: the FM-1 stays up even with the Mellotron on. */
+    boolean anyFm1Track() {
+        for (Route r : routes) if (r.track > 0 && r.track != APP_SOUND) return true;
+        return false;
     }
 
     final List<Route> routes = new ArrayList<>();
@@ -47,7 +64,7 @@ final class Inputs {
     static final String PIANO = "Piano (built in)";
     volatile Synth synth;
     /** Where FM-1 Big Screen's link sends (null while there's no FM-1), and the device it has open (skipped here). */
-    volatile java.util.function.Consumer<byte[]> fm1Out;
+    volatile java.util.function.BiConsumer<byte[], Integer> fm1Out;
     volatile int fm1Id = -1;
     /** Told (on the UI thread) the name of a hardware synth just plugged into USB: one that takes MIDI in and isn't an FM-1 or a keyboard. */
     volatile java.util.function.Consumer<String> onNewSynth;
@@ -232,7 +249,7 @@ final class Inputs {
     }
 
     /** FM-1 Big Screen linked to (or lost) an FM-1: its device is left to FM-1 Big Screen, or comes back here. */
-    void setFm1(int id, java.util.function.Consumer<byte[]> out) {
+    void setFm1(int id, java.util.function.BiConsumer<byte[], Integer> out) {
         fm1Out = out;
         if (id == fm1Id) return;
         int was = fm1Id;
@@ -369,12 +386,18 @@ final class Inputs {
         if (count == 0 || (data[offset] & 0xff) >= 0xf0) return;
         byte[] m = java.util.Arrays.copyOfRange(data, offset, offset + count);
         // The Mellotron on: the keyboard plays it, and its notes stay off the FM-1 (see Mellotron.withoutNotes).
+        // A keyboard with its own track: an FM-1 track plays only the FM-1; the app's sound plays only the Mellotron.
+        int track = trackOf(from);
         Mellotron mel = Mellotron.active;
         byte[] toFm1 = m;
-        if (mel != null) {
+        if (track == APP_SOUND) {
+            if (mel != null) mel.keys(m, 0, m.length);
+            toFm1 = Mellotron.withoutNotes(m);
+        } else if (mel != null && track == 0) {
             mel.keys(m, 0, m.length);
             if (MainActivity.fm1Down) toFm1 = Mellotron.withoutNotes(m); // (FM-1 light lit: the notes go to the FM-1 too)
         }
+        final int fm1Track = track == APP_SOUND ? 0 : track;
         byte[] one = null;
         boolean heard = false;   // something played it: a synth, the FM-1 or the piano
         for (String t : to) {
@@ -386,8 +409,8 @@ final class Inputs {
                 continue;
             }
             if (t.equals(FM1)) {
-                java.util.function.Consumer<byte[]> out = fm1Out;
-                if (out != null && toFm1.length > 0) out.accept(toFm1.clone());   // (FM-1 Big Screen puts it on the FM-1's channel)
+                java.util.function.BiConsumer<byte[], Integer> out = fm1Out;
+                if (out != null && toFm1.length > 0) out.accept(toFm1.clone(), fm1Track);   // (FM-1 Big Screen puts it on the FM-1's channel)
                 heard |= out != null;
                 continue;
             }

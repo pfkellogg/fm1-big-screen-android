@@ -463,7 +463,7 @@ public class MainActivity extends Activity {
             @Override
             public void send(byte[] m) {
                 if (inputs != null) inputs.virtual(route(), m);
-                else toFm1(m);
+                else toFm1(m, 0);
             }
 
             @Override
@@ -1263,10 +1263,10 @@ public class MainActivity extends Activity {
     }
 
     /** What "FM-1" under TO plays: on the channel set here (1 by default, where the FM-1 listens). */
-    private void toFm1(byte[] m) {
+    private void toFm1(byte[] m, int track) {
         Fm1Port l = link;
         if (l == null) return;
-        int ch = keysChannel();
+        int ch = track > 0 ? track : keysChannel();   // (a keyboard's own track: its channel)
         for (int i = 0; i < m.length; i++) {
             int b = m[i] & 0xff;
             if (ch > 0 && b >= 0x80 && b < 0xf0) m[i] = (byte) ((b & 0xf0) | (ch - 1));
@@ -1286,6 +1286,7 @@ public class MainActivity extends Activity {
                 org.json.JSONObject o = a.getJSONObject(i);
                 Inputs.Route r = new Inputs.Route();
                 r.from = o.optString("from", "");
+                r.track = o.optInt("track", 0);
                 org.json.JSONArray to = o.optJSONArray("to");
                 if (to != null) for (int k = 0; k < to.length(); k++) r.to.add(to.getString(k));
                 inputs.routes.add(r);
@@ -1311,6 +1312,7 @@ public class MainActivity extends Activity {
             try {
                 o.put("from", r.from);
                 o.put("to", new org.json.JSONArray(r.to));
+                if (r.track > 0) o.put("track", r.track);
             } catch (org.json.JSONException ignored) {
             }
             a.put(o);
@@ -1431,6 +1433,7 @@ public class MainActivity extends Activity {
             });
             list.addView(f);
             if (pair == null) continue;
+            list.addView(trackRow(pair, from, list));
             for (String to : tos) {
                 if (to.equals(from)) continue;
                 android.widget.CheckBox t = new android.widget.CheckBox(this);
@@ -1531,6 +1534,52 @@ public class MainActivity extends Activity {
         Synth s = new Synth();
         s.start(this);
         inputs.synth = s;
+    }
+
+    /** Under a keyboard ticked in the MIDI menu: its own sound, in big buttons (1 2 3 Dr: the FM-1's tracks; the
+     *  app's own sound when one is picked), and where its sound comes from in plain words. Tap the lit one: off. */
+    private View trackRow(Inputs.Route pair, String from, LinearLayout list) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(28);
+        box.setLayoutParams(lp);
+        String app = mellotronSound.isEmpty() ? "" : Mellotron.nameOf(mellotronSound.split(",")[0]);
+        int t = pair.track;
+        String says = t == Inputs.APP_SOUND ? trf("Its sound: {} (this device)", app)
+                : t == 10 ? tr("Its sound: FM-1 drums")
+                : t > 0 ? trf("Its sound: FM-1 track {}", String.valueOf(t))
+                : tr("Its sound: as set below");
+        box.addView(text(says, 15, 0xffecce8c));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        java.util.List<int[]> choices = new java.util.ArrayList<>();
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (int c : new int[] {1, 2, 3, 10}) { choices.add(new int[] {c}); names.add(c == 10 ? "Dr" : String.valueOf(c)); }
+        if (!app.isEmpty()) { choices.add(new int[] {Inputs.APP_SOUND}); names.add(app); }
+        for (int i = 0; i < choices.size(); i++) {
+            int c = choices.get(i)[0];
+            android.widget.Button b = new android.widget.Button(this);
+            b.setText(names.get(i));
+            b.setAllCaps(false);
+            b.setTextSize(17);
+            boolean on = t == c;
+            b.setBackgroundColor(on ? 0xff2a7fff : 0xff3a3a3a);
+            b.setTextColor(0xffffffff);
+            b.setContentDescription(c == 10 ? tr("FM-1 drums") : c == Inputs.APP_SOUND ? trf("{}, this device", app) : trf("FM-1 track {}", String.valueOf(c)));
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
+            bl.rightMargin = dp(6);
+            b.setLayoutParams(bl);
+            b.setMinWidth(dp(52));
+            b.setOnClickListener(v -> {
+                pair.track = on ? 0 : c;
+                applyFm1Light();
+                midiChanged(list);
+            });
+            row.addView(b);
+        }
+        box.addView(row);
+        return box;
     }
 
     private void midiChanged(LinearLayout list) {
@@ -2304,7 +2353,8 @@ public class MainActivity extends Activity {
     /** The FM-1's own sound as its light says: down only while the Mellotron is on and the FM-1 light is dark (back up
      *  is sent even if another app turned it down), and the lights shown. */
     private void applyFm1Light() {
-        boolean down = !mellotronSound.isEmpty() && !fm1WithMellotron, was = fm1Down;
+        // (a keyboard playing one of the FM-1's tracks keeps the FM-1 up)
+        boolean down = !mellotronSound.isEmpty() && !fm1WithMellotron && (inputs == null || !inputs.anyFm1Track()), was = fm1Down;
         fm1Down = down;
         if (!down && !was) fm1UpOnce = true;
         if (fm1Light != null) {
