@@ -949,6 +949,20 @@ public class MainActivity extends Activity {
 
     // ---- several FM-1s at once
 
+    /** A device's name in the MIDI menu, with the firmware an FM-1 says it runs when its USB name says another one (a
+     *  firmware built from Felucca or HYP-1 keeps that name on USB): "RedtailWorks HYP-1 FM-1 (USB) · DARK-1". */
+    private String shownName(String from) {
+        for (Extra e : extras) {
+            if (e.info == null || !Inputs.name(e.info).equals(from)) continue;
+            String fw = e.firmware != null ? Codec.firmwareName(e.firmware, e.identity) : null;
+            if (fw == null || fw.isEmpty()) return from;
+            String[] w = fw.trim().split("\\s+");
+            String shortFw = w.length > 1 && !w[1].matches("[vV]?[0-9].*") ? w[0] + " " + w[1] : w[0];
+            return from.toUpperCase(java.util.Locale.US).contains(w[0].toUpperCase(java.util.Locale.US)) ? from : from + " \u00B7 " + shortFw;
+        }
+        return from;
+    }
+
     private boolean heldByExtra(MidiDeviceInfo info) {
         for (Extra e : extras) if (e.info.getId() == info.getId()) return true;
         return false;
@@ -1411,7 +1425,7 @@ public class MainActivity extends Activity {
             for (Inputs.Route r : inputs.routes) if (r.from.equals(from)) found = r;
             final Inputs.Route pair = found;
             android.widget.CheckBox f = new android.widget.CheckBox(this);
-            f.setText(from);
+            f.setText(shownName(from));
             f.setTextSize(17);
             f.setChecked(pair != null);
             f.setOnCheckedChangeListener((x, on) -> {
