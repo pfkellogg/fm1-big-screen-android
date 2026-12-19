@@ -1,5 +1,7 @@
 # FM-1 Big Screen + Spyglass for Android
 
+**All downloads, for every device (Mac, Windows, Linux, Android tablet, Fire Stick, onn TV stick), are in one place: [pfkellogg/fm1-big-screen](https://github.com/pfkellogg/fm1-big-screen#download-free-for-every-device).** This page keeps the Android app's code and its own releases.
+
 *Formerly called FM-1 Mirror: same app, new name.*
 
 ☕ If this helps you make music, you can [buy me a coffee on Ko-fi](https://ko-fi.com/aikellogg).
