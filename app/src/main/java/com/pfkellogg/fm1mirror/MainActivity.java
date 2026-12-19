@@ -1721,9 +1721,9 @@ public class MainActivity extends Activity {
                 heading("Connecting to the FM-1…");
                 break;
             case "wifi":
-                heading(Fm1Wifi.pairAsk ? "Press PLAY on the FM-1" : "Waiting for the FM-1's screen over Wi-Fi…");
+                heading(Fm1Wifi.pairAsk ? "Hold PLAY on the FM-1 for 2 seconds" : "Waiting for the FM-1's screen over Wi-Fi…");
                 if (Fm1Wifi.pairAsk) {
-                    body("Press PLAY on the FM-1 to let this tablet in. Or type the code it shows: tap Wi-Fi: code above.");
+                    body("Hold PLAY on the FM-1 for 2 seconds to let this tablet in. Or type the code it shows: tap Wi-Fi: code above.");
                     break;
                 }
                 body("This tablet is on the FM-1's Wi-Fi network. Its screen comes by itself, usually within a few seconds (a little longer just after the FM-1 is switched on).");
@@ -1928,15 +1928,15 @@ public class MainActivity extends Activity {
         big.setTextSize(36);
         big.setTypeface(null, android.graphics.Typeface.BOLD);
         big.setTextColor(0xFFFFD25A);
-        big.setText("Press PLAY on the FM-1");
+        big.setText("Hold PLAY on the FM-1 for 2 seconds");
         box.addView(big);
         TextView t = new TextView(this);
         t.setTextSize(20);
         t.setText((Fm1Wifi.pairWrong ? "That code didn't match. Look at the FM-1's screen and try again.\n\n" : "")
-                + "That lets this tablet in, until the FM-1 is switched off. The press doesn't start the music.\n\nOr type the code the FM-1 shows under WI-FI: PRESS PLAY (it changes after a minute):");
+                + "That lets this tablet in, until the FM-1 is switched off. A quick press still plays the music as always.\n\nOr type the code the FM-1 shows under WI-FI: HOLD PLAY (it changes after a minute):");
         if (!pairSaid) { // (said once: no reading needed)
             pairSaid = true;
-            speak("To connect over Wi-Fi, press PLAY on the FM-1.");
+            speak("To connect over Wi-Fi, hold PLAY on the FM-1 for two seconds.");
         }
         android.widget.EditText code = new android.widget.EditText(this);
         code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);

@@ -266,9 +266,9 @@ or later.
    password for a moment.
 2. In the app, tap **Wi-Fi…** at the top and type them. Android asks once to **Connect** to the device; after that
    the app joins by itself whenever the FM-1 is on (also after the FM-1 restarts).
-3. The first time (after each time the FM-1 is switched on), the FM-1 shows **WI-FI: PRESS PLAY** at the bottom
-   of its screen, and the app says, big and out loud, **Press PLAY on the FM-1**. Press PLAY once: this tablet is let in
-   (that press doesn't start the music). Until then the FM-1 takes nothing from this tablet, so no one else on its
+3. The first time (after each time the FM-1 is switched on), the FM-1 shows **WI-FI: HOLD PLAY** at the bottom
+   of its screen, and the app says, big and out loud, **Hold PLAY on the FM-1 for 2 seconds**. Hold PLAY for 2 seconds: this tablet is let in
+   (a quick press still plays the music, so a stray device on the network can't take PLAY away mid-set). Until then the FM-1 takes nothing from this tablet, so no one else on its
    network can play it or watch it without being at the FM-1. (Or type the code shown under it in the app's box and
    tap **Connect**.)
 4. A small **green light marked Wi-Fi** beside the FM-1's screen says the screen comes over Wi-Fi. The
