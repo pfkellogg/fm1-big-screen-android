@@ -213,7 +213,13 @@ public class MainActivity extends Activity {
         btButton = button("BT", v -> manageBle());
         btButton.setVisibility(View.GONE);
         bar.addView(btButton);
-        wifiButton = button("Wi-Fi", v -> askWifi());
+        wifiButton = button("Wi-Fi", v -> {
+            Fm1Port l = link;
+            if (l != null && l.wifi != null && Fm1Wifi.pairAsk) { // (the code box again, after Not now)
+                pairSentAt = 0;
+                if (pairDialog == null) askPairCode(l.wifi);
+            } else askWifi();
+        });
         wifiButton.setVisibility(View.GONE);
         bar.addView(wifiButton);
         try {
@@ -1715,7 +1721,11 @@ public class MainActivity extends Activity {
                 heading("Connecting to the FM-1…");
                 break;
             case "wifi":
-                heading("Waiting for the FM-1's screen over Wi-Fi…");
+                heading(Fm1Wifi.pairAsk ? "Type the Wi-Fi code the FM-1 shows" : "Waiting for the FM-1's screen over Wi-Fi…");
+                if (Fm1Wifi.pairAsk) {
+                    body("The FM-1 shows WI-FI CODE and four numbers at the bottom of its screen. Type them in the box, or tap Wi-Fi: code above.");
+                    break;
+                }
                 body("This tablet is on the FM-1's Wi-Fi network. Its screen comes by itself, usually within a few seconds (a little longer just after the FM-1 is switched on).");
                 body("If it doesn't come: move closer to the FM-1, or check that its firmware has the Big Screen over Wi-Fi turned on.");
                 break;
@@ -1881,7 +1891,15 @@ public class MainActivity extends Activity {
                 : onWifi && Fm1Wifi.vpnBlocks && !screenSince(opened) ? "Wi-Fi: VPN" : onWifi ? "Wi-Fi: on"
                 : prefs.getString("wifiName", "").isEmpty() ? "Wi-Fi…"
                 : Fm1Wifi.joinState.equals("not found") ? "Wi-Fi: not found" : "Wi-Fi: joining";
+        if (onWifi && Fm1Wifi.pairAsk) wf = "Wi-Fi: code";
         if (wf != null && !wf.contentEquals(wifiButton.getText())) wifiButton.setText(wf);
+        // the FM-1 asks for the code on its screen (pairing): a box for it, again after a wrong one
+        if (onWifi && Fm1Wifi.pairAsk) {
+            if (pairDialog == null && System.currentTimeMillis() - pairSentAt > 1500) askPairCode(l.wifi);
+        } else if (pairDialog != null) {
+            pairDialog.dismiss();
+            pairDialog = null;
+        }
         if (onWifi != wifiLamp) { // the lamp beside the screen (ScreenView)
             wifiLamp = onWifi;
             screen.setContentDescription(onWifi ? "The FM-1 is connected over Wi-Fi" : null);
@@ -1895,6 +1913,47 @@ public class MainActivity extends Activity {
     }
 
     private boolean shownLinked;
+    /** The Wi-Fi code box while it's up; when the last code went. */
+    private AlertDialog pairDialog;
+    private long pairSentAt;
+
+    /** The FM-1 over Wi-Fi shows WI-FI CODE and four digits at the bottom of its screen: typed here, sent to it. */
+    private void askPairCode(Fm1Wifi w) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(10), dp(20), 0);
+        TextView t = new TextView(this);
+        t.setTextSize(20);
+        t.setText((Fm1Wifi.pairWrong ? "That code didn't match. Look at the FM-1's screen and try again.\n\n" : "")
+                + "The FM-1 shows WI-FI CODE and four numbers at the bottom of its screen. Type the four numbers:");
+        android.widget.EditText code = new android.widget.EditText(this);
+        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        code.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(4)});
+        code.setTextSize(36);
+        code.setSingleLine(true);
+        if (android.os.Build.VERSION.SDK_INT >= 26) code.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        box.addView(t);
+        box.addView(code);
+        pairDialog = dialog().setTitle("FM-1 Wi-Fi code").setView(box)
+                .setPositiveButton("Connect", (d, x) -> {
+                    String c = code.getText().toString();
+                    pairDialog = null;
+                    if (c.length() != 4) return;
+                    pairSentAt = System.currentTimeMillis();
+                    new Thread(() -> {
+                        try {
+                            w.sendCode(Integer.parseInt(c));
+                        } catch (IOException | NumberFormatException ignored) {
+                        }
+                    }).start();
+                })
+                .setNegativeButton("Not now", (d, x) -> { pairDialog = null; pairSentAt = System.currentTimeMillis() + 60000; })
+                .setCancelable(false)
+                .show();
+        code.requestFocus();
+        if (pairDialog.getWindow() != null)
+            pairDialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+    }
     /** The FM-1 comes over Wi-Fi: a big green lamp beside its screen. */
     private boolean wifiLamp;
 

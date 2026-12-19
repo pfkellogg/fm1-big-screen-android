@@ -258,18 +258,22 @@ Bluetooth menu says "Disconnected". Forget (unpair) **FM1 Community_BLE** on tha
 ## Over Wi-Fi (beta)
 
 **A beta, on the `wifi-bigscreen-test` branch, not in a release yet.** No cable and no router: the FM-1 makes
-its own Wi-Fi network, and the tablet joins it. It needs an fm1-base firmware built with Wi-Fi and the mirror
-(fm1-base's [docs/wifi/MIRROR.md](https://github.com/charlesvestal/fm1-base); so far only test builds). Android 10
+its own Wi-Fi network, and the tablet joins it. It needs an fm1-base firmware built with Wi-Fi, the mirror
+and the Wi-Fi remote (`wifi_remote = true`: fm1-base's docs/wifi/REMOTE.md, [pull request #132](https://github.com/charlesvestal/fm1-base/pull/132); so far only test builds). Android 10
 or later.
 
 1. Switch the FM-1 on. As it starts, its screen shows its network's name (**FM1-** and four letters) and its
    password for a moment.
 2. In the app, tap **Wi-Fi…** at the top and type them. Android asks once to **Connect** to the device; after that
    the app joins by itself whenever the FM-1 is on (also after the FM-1 restarts).
-3. A small **green light marked Wi-Fi** beside the FM-1's screen says the screen comes over Wi-Fi. The
+3. The first time (after each time the FM-1 is switched on), the FM-1 shows **WI-FI CODE** and four numbers at the
+   bottom of its screen, and the app opens a box for them: type the four numbers and tap **Connect**. Until then the
+   FM-1 takes nothing from this tablet, so no one else on its network can play it or watch it without seeing the
+   FM-1's screen. (Tapped **Not now**: the **Wi-Fi: code** button at the top opens the box again.)
+4. A small **green light marked Wi-Fi** beside the FM-1's screen says the screen comes over Wi-Fi. The
    on-screen keys, knobs and buttons play the FM-1 over Wi-Fi too, and so does a keyboard plugged into the tablet.
 
-The FM-1 serves up to three screens over Wi-Fi at once (two tablets and a Mac, say), plus one on its cable. Every
+The FM-1 serves up to four paired devices over Wi-Fi at once (two tablets and a Mac, say; each types the code once), plus one on its cable. Every
 key release is sent twice, and the FM-1 lets go of every key if the app goes quiet for 3 seconds, so a lost
 message can't leave a note ringing.
 

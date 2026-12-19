@@ -23,6 +23,11 @@ import java.net.SocketTimeoutException;
  *
  * The phone or tablet joins the FM-1's network itself (Android's Wi-Fi settings); the socket is bound to that network,
  * so the rest of the device may keep using another for the internet.
+ *
+ * Pairing (fm1-base's Wi-Fi remote, wifi_remote = true): the FM-1 takes nothing from a device it hasn't paired. It
+ * answers with a pairing frame (cmd 0x58, status 0) and shows "WI-FI CODE" and four digits at the bottom of its
+ * screen; MainActivity asks for them (pairAsk), sendCode sends them, and on status 1 the screen is asked for. Status 2:
+ * a wrong code (after three, the FM-1 shows a new one). The FM-1 keeps the pairing until it powers off.
  */
 final class Fm1Wifi implements Closeable {
     static final String FM1_IP = "192.168.4.1";
@@ -40,6 +45,10 @@ final class Fm1Wifi implements Closeable {
     private long refreshedAt;
     /** Datagrams lost and had twice (for the status line). */
     volatile int lost, dups;
+    /** The pairing command (fm1-base device/wifi_remote.c WR_PAIR). */
+    static final int PAIR = 0x58;
+    /** The FM-1 asks for the code its screen shows; the last code sent was wrong. */
+    static volatile boolean pairAsk, pairWrong;
 
     private Fm1Wifi(Context context, Network network, DatagramSocket socket, Codec.Sysex.Sink sink) throws IOException {
         this.context = context.getApplicationContext();
@@ -209,6 +218,12 @@ final class Fm1Wifi implements Closeable {
         });
     }
 
+    /** The code the FM-1's screen shows (0..9999), sent for pairing. */
+    void sendCode(int code) throws IOException {
+        pairWrong = false;
+        send(Codec.frame(PAIR, new byte[] {(byte) code, (byte) (code >> 8)}));
+    }
+
     /** A short SysEx: the mirror's requests and the remote's presses (fm1-base 0x50 / 0x54, a seq each: a copy is
      *  answered, not done again). Not the long ones (an update's blocks). */
     private static boolean isAsk(byte[] m) {
@@ -237,6 +252,23 @@ final class Fm1Wifi implements Closeable {
             }
             int len = p.getLength();
             if (len < 2) continue;
+            if (buf[0] == (byte) 0xf0) {                 // a pairing answer (the only datagrams before pairing)
+                Codec.Reply r = Codec.parse(java.util.Arrays.copyOf(buf, len));
+                if (r != null && r.command == PAIR && r.data.length == 1) {
+                    if (r.data[0] == 1) {
+                        pairAsk = false;
+                        pairWrong = false;
+                        try {
+                            send(Fm1Base.request(2));     // paired: the whole screen
+                        } catch (IOException ignored) {
+                        }
+                    } else {
+                        if (r.data[0] == 2) pairWrong = true;
+                        pairAsk = true;
+                    }
+                    continue;
+                }
+            }
             int n = (buf[0] & 255) | (buf[1] & 255) << 8;
             if (next >= 0) {
                 int ahead = (n - next) & 0xFFFF;
@@ -265,6 +297,7 @@ final class Fm1Wifi implements Closeable {
     @Override
     public void close() {
         open = false;
+        pairAsk = false;
         sender.shutdown();
         socket.close();
     }
