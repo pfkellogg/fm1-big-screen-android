@@ -11,7 +11,7 @@ you play, on the keyboard or on the FM-1's own keys, in a **spyglass** beside th
 
 ![FM-1 Big Screen + Spyglass on a tablet: the FM-1's screen big, and the spyglass showing A3](docs/screenshot.png)
 
-It combines two free apps for Android: [FM-1 Big Screen](https://github.com/pfkellogg/fm1-mirror) (the
+It combines two free apps for Android: [FM-1 Big Screen](https://github.com/pfkellogg/fm1-big-screen) (the
 big screen) and [Synth Spyglass](https://github.com/pfkellogg/synth-spyglass-android) (the notes). On
 Android only one app at a time can play the FM-1, so the two can't run together; this one does both.
 
@@ -122,10 +122,10 @@ recordings; [source](https://github.com/pfkellogg/fm1-birds)). With a Birds FM-1
 
 | Version | What's in it | File | Size |
 |---|---|---|---|
-| **Max (with Mellotrons)** | Everything, with a Mellotron's **flute, strings and choir built in**, ready to play from the FM-1's keys | [**FM-1-Mirror-Spyglass-android.apk**](https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/latest/download/FM-1-Mirror-Spyglass-android.apk) | about 32 MB |
-| **Basic** | Bare bones: the big screen, the spyglass and the built-in piano. Mellotron sounds (and every new one we make) download only if you want them | [**FM-1-Mirror-Spyglass-android-lite.apk**](https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/latest/download/FM-1-Mirror-Spyglass-android-lite.apk) | about 3.4 MB |
+| **Max (with Mellotrons)** | Everything, with a Mellotron's **flute, strings and choir built in**, ready to play from the FM-1's keys | [**FM-1-Mirror-Spyglass-android.apk**](https://github.com/pfkellogg/fm1-big-screen-android/releases/latest/download/FM-1-Mirror-Spyglass-android.apk) | about 32 MB |
+| **Basic** | Bare bones: the big screen, the spyglass and the built-in piano. Mellotron sounds (and every new one we make) download only if you want them | [**FM-1-Mirror-Spyglass-android-lite.apk**](https://github.com/pfkellogg/fm1-big-screen-android/releases/latest/download/FM-1-Mirror-Spyglass-android-lite.apk) | about 3.4 MB |
 
-**Several FM-1s on one tablet?** ⚠️ **Not thoroughly tested yet.** That's [1.6.20, a pre-release](https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/tag/v1.6.20) (only tried with one FM-1 so far). **If you have just one FM-1, use the downloads above** (the latest release, 1.6.19). Tell us how several FM-1s go.
+**Several FM-1s on one tablet?** ⚠️ **Not thoroughly tested yet.** That's [1.6.20, a pre-release](https://github.com/pfkellogg/fm1-big-screen-android/releases/tag/v1.6.20) (only tried with one FM-1 so far). **If you have just one FM-1, use the downloads above** (the latest release, 1.6.19). Tell us how several FM-1s go.
 
 In the files, Basic is the one ending in **-lite**.
 
@@ -135,7 +135,7 @@ In the files, Basic is the one ending in **-lite**.
 then **Get sounds…**, for the list of sounds online, and tap one to download it; a downloaded sound can be removed
 there too. The list has **25 sounds**: the **AIK Grand Piano** (made from the [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) by Alexander Holm, CC-BY 3.0) and 24 Mellotron-style ones (flute, strings, choir, shakuhachi, flugelhorn, trumpet, violin, brass, sitar, French horn, harmonica, alto sax, clarinet, oboe, accordion, vibraphone, triangle, Tibetan bells and Triangle Bells, the triangle frequency-modulated by the bells, plus FM Electric Piano, FM Tubular Bells, Glass Choir, Crystal Strings and Glass Harmonica), all made from scratch by programs (free to use in your own music),
 plus **Rich** (GeneralUser GS). New sounds are added to that list (sounds/sounds.json in this repo), so they appear
-without an app update. Everything is also in [one download](https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/download/sounds-5/fm1-big-screen-sounds.zip),
+without an app update. Everything is also in [one download](https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-5/fm1-big-screen-sounds.zip),
 and playable with no app at [aikellogg.com/#/play](https://aikellogg.com/#/play) (Chrome on a computer or Android, the FM-1 plugged in).
 
 Open the link on the tablet or phone and tap the file when it has downloaded. It isn't from Google
@@ -186,7 +186,7 @@ install, and left the FM-1 waiting in its updater (M-Upgrade or M-VAVE's page fi
 put the original V15 back first (**Recovery & force update › Restore original V15**). Thanks to a viewer who
 reported it.
 
-Tested with FM-1 Big Screen 1.3.0 on a Mac, on a real FM-1 that had been on V16 (2026-11-04): V16, then Official Open, then Big Screen, with no lost connection. Not yet tested from V16 on Android. Installing Big Screen replaces V16. [The results](https://github.com/pfkellogg/fm1-mirror/blob/master/docs/V16-TEST.md), and [the video](https://youtu.be/WOjvFdw5KMA).
+Tested with FM-1 Big Screen 1.3.0 on a Mac, on a real FM-1 that had been on V16 (2026-11-04): V16, then Official Open, then Big Screen, with no lost connection. Not yet tested from V16 on Android. Installing Big Screen replaces V16. [The results](https://github.com/pfkellogg/fm1-big-screen/blob/master/docs/V16-TEST.md), and [the video](https://youtu.be/WOjvFdw5KMA).
 
 Going back is easy: on the same page, **Device update › Start update** puts back M-VAVE's own Official
 Open firmware, and **Recovery & force update › Restore original V15** the firmware it came with.
@@ -306,7 +306,7 @@ from this app's 1.3 or later (an older one sends its screen over USB only; plug 
    to USB (faster); firmware is only ever installed over USB.
 
 The FM-1 takes one Bluetooth connection at a time: close this app before connecting a computer
-([FM-1 Big Screen](https://github.com/pfkellogg/fm1-mirror) on a Mac works over Bluetooth too), and the
+([FM-1 Big Screen](https://github.com/pfkellogg/fm1-big-screen) on a Mac works over Bluetooth too), and the
 other way round.
 
 From 1.4.3 the **BT** button at the top shows the Bluetooth connection: **BT: on** (connected here),
