@@ -1721,9 +1721,9 @@ public class MainActivity extends Activity {
                 heading("Connecting to the FM-1…");
                 break;
             case "wifi":
-                heading(Fm1Wifi.pairAsk ? "Type the Wi-Fi code the FM-1 shows" : "Waiting for the FM-1's screen over Wi-Fi…");
+                heading(Fm1Wifi.pairAsk ? "Press PLAY on the FM-1" : "Waiting for the FM-1's screen over Wi-Fi…");
                 if (Fm1Wifi.pairAsk) {
-                    body("The FM-1 shows WI-FI CODE and four numbers at the bottom of its screen. Type them in the box, or tap Wi-Fi: code above.");
+                    body("Press PLAY on the FM-1 to let this tablet in. Or type the code it shows: tap Wi-Fi: code above.");
                     break;
                 }
                 body("This tablet is on the FM-1's Wi-Fi network. Its screen comes by itself, usually within a few seconds (a little longer just after the FM-1 is switched on).");
@@ -1900,6 +1900,7 @@ public class MainActivity extends Activity {
             pairDialog.dismiss();
             pairDialog = null;
         }
+        if (!(onWifi && Fm1Wifi.pairAsk)) pairSaid = false;
         if (onWifi != wifiLamp) { // the lamp beside the screen (ScreenView)
             wifiLamp = onWifi;
             screen.setContentDescription(onWifi ? "The FM-1 is connected over Wi-Fi" : null);
@@ -1915,6 +1916,7 @@ public class MainActivity extends Activity {
     private boolean shownLinked;
     /** The Wi-Fi code box while it's up; when the last code went. */
     private AlertDialog pairDialog;
+    private boolean pairSaid;
     private long pairSentAt;
 
     /** The FM-1 over Wi-Fi shows WI-FI CODE and four digits at the bottom of its screen: typed here, sent to it. */
@@ -1922,10 +1924,20 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(10), dp(20), 0);
+        TextView big = new TextView(this);
+        big.setTextSize(36);
+        big.setTypeface(null, android.graphics.Typeface.BOLD);
+        big.setTextColor(0xFFFFD25A);
+        big.setText("Press PLAY on the FM-1");
+        box.addView(big);
         TextView t = new TextView(this);
         t.setTextSize(20);
         t.setText((Fm1Wifi.pairWrong ? "That code didn't match. Look at the FM-1's screen and try again.\n\n" : "")
-                + "The FM-1 shows WI-FI CODE and four numbers at the bottom of its screen. Type the four numbers:");
+                + "That lets this tablet in, until the FM-1 is switched off. The press doesn't start the music.\n\nOr type the code the FM-1 shows under WI-FI: PRESS PLAY (it changes after a minute):");
+        if (!pairSaid) { // (said once: no reading needed)
+            pairSaid = true;
+            speak("To connect over Wi-Fi, press PLAY on the FM-1.");
+        }
         android.widget.EditText code = new android.widget.EditText(this);
         code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         code.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(4)});
