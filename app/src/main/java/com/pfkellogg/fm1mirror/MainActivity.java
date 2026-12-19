@@ -79,6 +79,8 @@ public class MainActivity extends Activity {
     private volatile String sound;
 
     private volatile Fm1Port link;
+    /** The tab name of this app's own FM-1 ("FM-1 1 · SLOOP"), for the MIDI list. */
+    private volatile String linkLabel;
     /** Test builds only (adb: am start ... --ez grid true): a moving grid, like DARK-1's, with no FM-1. */
     private volatile boolean testGrid;
     private volatile long opened;
@@ -955,7 +957,10 @@ public class MainActivity extends Activity {
         for (Extra e : extras) {
             if (e.info == null || !Inputs.name(e.info).equals(from)) continue;
             String fw = e.firmware != null ? Codec.firmwareName(e.firmware, e.identity) : null;
-            if (fw == null || fw.isEmpty()) return from;
+            if (fw == null || fw.isEmpty()) {
+                String tab = Inputs.LABELS.get(from);     // its tab's name ("FM-1 2"), to match it with the tabs
+                return tab == null ? from : from + " \u00B7 " + tab;
+            }
             String[] w = fw.trim().split("\\s+");
             String shortFw = w.length > 1 && !w[1].matches("[vV]?[0-9].*") ? w[0] + " " + w[1] : w[0];
             return from.toUpperCase(java.util.Locale.US).contains(w[0].toUpperCase(java.util.Locale.US)) ? from : from + " \u00B7 " + shortFw;
@@ -1047,9 +1052,15 @@ public class MainActivity extends Activity {
                     f = firmware;
                     id = identity;
                 }
-                unitsRow.addView(unitTab(unitName(n++, f, id), true, null));
+                String un = unitName(n++, f, id);
+                linkLabel = un;
+                unitsRow.addView(unitTab(un, true, null));
             }
-            if (e != null) unitsRow.addView(unitTab(unitName(n++, e.firmware, e.identity), false, e));
+            if (e != null) {
+                String un = unitName(n++, e.firmware, e.identity);
+                if (e.info != null) Inputs.LABELS.put(Inputs.name(e.info), un);
+                unitsRow.addView(unitTab(un, false, e));
+            }
         }
         Button sbs = button(tr(sideBySide ? "Side by side: on" : "Side by side"), v -> {
             sideBySide = !sideBySide;
@@ -1451,7 +1462,8 @@ public class MainActivity extends Activity {
             for (String to : tos) {
                 if (to.equals(from)) continue;
                 android.widget.CheckBox t = new android.widget.CheckBox(this);
-                t.setText(to.equals(Inputs.FM1) ? tr("FM-1 (this app's FM-1)") : to.equals(Inputs.PIANO) ? tr("AIK Piano (built in: this device's speakers)") : to);
+                t.setText(to.equals(Inputs.FM1) ? tr("FM-1 (this app's FM-1)") + (extras.isEmpty() || linkLabel == null ? "" : " \u00B7 " + linkLabel)
+                        : to.equals(Inputs.PIANO) ? tr("AIK Piano (built in: this device's speakers)") : shownName(to));
                 t.setChecked(pair.to.contains(to));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.leftMargin = dp(28);
@@ -3088,7 +3100,24 @@ public class MainActivity extends Activity {
     }
 
     /** Full screen: only the FM-1's screen, no bar, no system bars. Tap the screen to come back. */
+    /** Back (the gesture or the button) leaves full screen first: the bar, tabs and Side by side come back. */
+    @Override
+    public void onBackPressed() {
+        if (full) {
+            setFull(false);
+            return;
+        }
+        super.onBackPressed();
+    }
+
     private void setFull(boolean on) {
+        if (on && !full) {
+            int told = prefs.getInt("fullHint", 0);     // said the first few times only
+            if (told < 3) {
+                prefs.edit().putInt("fullHint", told + 1).apply();
+                Toast.makeText(this, tr("Tap the screen (or go Back) to bring the buttons back"), Toast.LENGTH_LONG).show();
+            }
+        }
         full = on;
         barAsleep = false;
         bar.setVisibility(on ? View.GONE : View.VISIBLE);

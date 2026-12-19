@@ -163,6 +163,8 @@ final class Panel {
         private final float dp;
         // touches: pointer id -> what it holds ("b" + id / "k" + id: a button or key; "n" + i: a knob, with its last y)
         private final SparseArray<int[]> touch = new SparseArray<>(); // {kind 0 press / 1 knob, id, lastX, lastY}
+        /** A knob finger, exact: {lastX, lastY, startX, startY, moved (1 once past the dead zone)}. */
+        private final SparseArray<float[]> knobTouch = new SparseArray<>();
         private final float[] left = new float[8], angle = new float[8];
         private float masterV = 512;
         private long masterAt;
@@ -531,14 +533,27 @@ final class Panel {
                 if (w != null) {
                     touch.put(pid, new int[] {w[0], w[1], (int) e.getX(i), (int) e.getY(i)});
                     if (w[0] == 0) setHeld(w[1], true);
+                    else knobTouch.put(pid, new float[] {e.getX(i), e.getY(i), e.getX(i), e.getY(i), 0});
                 }
             } else if (a == MotionEvent.ACTION_MOVE) {
                 for (int i = 0; i < e.getPointerCount(); i++) {
                     int[] t = touch.get(e.getPointerId(i));
-                    if (t == null || t[0] != 1) continue;
-                    float d = (e.getX(i) - t[2]) - (e.getY(i) - t[3]);
-                    t[2] = (int) e.getX(i);
-                    t[3] = (int) e.getY(i);
+                    float[] k = knobTouch.get(e.getPointerId(i));
+                    if (t == null || t[0] != 1 || k == null) continue;
+                    float x = e.getX(i), y = e.getY(i);
+                    // A touch screen: a finger wobbles. Nothing turns until it has clearly moved (a dead zone), then
+                    // only the way it mostly goes counts (up or right: clockwise), not both added together.
+                    if (k[4] == 0) {
+                        if (Math.hypot(x - k[2], y - k[3]) < 8 * dp) continue;
+                        k[4] = 1;
+                        k[0] = x;
+                        k[1] = y;
+                        continue;
+                    }
+                    float dx = x - k[0], dy = k[1] - y;
+                    float d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+                    k[0] = x;
+                    k[1] = y;
                     knob(t[1], d / dp);
                 }
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_POINTER_UP || a == MotionEvent.ACTION_CANCEL) {
@@ -548,11 +563,27 @@ final class Panel {
                     int pid = e.getPointerId(i);
                     int[] t = touch.get(pid);
                     if (t != null && t[0] == 0) setHeld(t[1], false);
+                    float[] k = knobTouch.get(pid);
+                    // a tap on a knob, no drag: one click, exactly (right half: clockwise, left half: back)
+                    if (t != null && t[0] == 1 && k != null && k[4] == 0 && a != MotionEvent.ACTION_CANCEL)
+                        tapKnob(t[1], k[2] >= knobCentre(t[1])[0] ? 1 : -1);
+                    knobTouch.remove(pid);
                     touch.remove(pid);
                 }
             }
             invalidate();
             return true;
+        }
+
+        /** One exact click of knob i (dir 1 or -1); MASTER a small step. */
+        private void tapKnob(int i, int dir) {
+            if (i == 7) {
+                knob(7, dir * 10.24f / 2.5f);           // 1% of the way
+                return;
+            }
+            left[i] = 0;
+            out.send(turn(i, dir));
+            angle[i] += dir * 18f;
         }
 
         /** Knob i dragged d points (up or right: clockwise). */
@@ -568,9 +599,9 @@ final class Panel {
                 return;
             }
             left[i] += d;
-            int clicks = (int) (left[i] / 12f);
+            int clicks = (int) (left[i] / 16f);           // 16 points a click: slow and steady on a touch screen
             if (clicks != 0) {
-                left[i] -= clicks * 12f;
+                left[i] -= clicks * 16f;
                 out.send(turn(i, clicks));
                 angle[i] += clicks * 18f;
             }

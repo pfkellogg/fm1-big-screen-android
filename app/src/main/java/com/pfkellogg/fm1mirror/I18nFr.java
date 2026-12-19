@@ -317,5 +317,6 @@ final class I18nFr {
         "SEQ: step sequencer", "SEQ : séquenceur pas à pas",
         "PLAY: start or stop", "PLAY : lancer ou arrêter",
         "REC: record", "REC : enregistrer",
-    };
+                "Tap the screen (or go Back) to bring the buttons back", "Touche l'écran (ou fais Retour) pour faire revenir les boutons",
+};
 }

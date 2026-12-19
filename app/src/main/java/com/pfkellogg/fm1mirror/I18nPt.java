@@ -317,5 +317,6 @@ final class I18nPt {
         "SEQ: step sequencer", "SEQ: sequenciador de passos",
         "PLAY: start or stop", "PLAY: iniciar ou parar",
         "REC: record", "REC: gravar",
-    };
+                "Tap the screen (or go Back) to bring the buttons back", "Toque na tela (ou volte) para os botões voltarem",
+};
 }

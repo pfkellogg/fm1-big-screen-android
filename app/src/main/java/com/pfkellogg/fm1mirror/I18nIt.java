@@ -317,5 +317,6 @@ final class I18nIt {
         "SEQ: step sequencer", "SEQ: sequencer a passi",
         "PLAY: start or stop", "PLAY: avvia o ferma",
         "REC: record", "REC: registra",
-    };
+                "Tap the screen (or go Back) to bring the buttons back", "Tocca lo schermo (o torna indietro) per far tornare i pulsanti",
+};
 }

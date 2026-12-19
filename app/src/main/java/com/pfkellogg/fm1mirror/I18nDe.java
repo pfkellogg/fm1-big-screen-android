@@ -317,5 +317,6 @@ final class I18nDe {
         "SEQ: step sequencer", "SEQ: Step-Sequenzer",
         "PLAY: start or stop", "PLAY: starten oder stoppen",
         "REC: record", "REC: aufnehmen",
-    };
+                "Tap the screen (or go Back) to bring the buttons back", "Tippe auf den Bildschirm (oder geh zurück), damit die Tasten wiederkommen",
+};
 }

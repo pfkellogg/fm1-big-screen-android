@@ -165,6 +165,7 @@ final class Inputs {
 
     Inputs(MidiManager mm, Runnable changed) {
         this.mm = mm;
+        MM = mm;
         this.changed = changed;
     }
 
@@ -457,11 +458,45 @@ final class Inputs {
         return p != null && "com.pfkellogg.midispyglass".equals(p.getString(MidiDeviceInfo.PROPERTY_NAME));
     }
 
-    static String name(MidiDeviceInfo i) {
+    private static String baseName(MidiDeviceInfo i) {
         Bundle p = i.getProperties();
         String n = p == null ? null : p.getString(MidiDeviceInfo.PROPERTY_NAME);
         if (n == null || n.isEmpty()) n = p == null ? null : p.getString(MidiDeviceInfo.PROPERTY_PRODUCT);
         if (n == null || n.isEmpty()) n = "MIDI device " + i.getId();
+        return n;
+    }
+
+    /** A USB device's address (/dev/bus/usb/001/004): two plugged in have two. */
+    private static String usbAddress(MidiDeviceInfo i) {
+        if (i.getType() != MidiDeviceInfo.TYPE_USB) return null;
+        Bundle p = i.getProperties();
+        Object d = p == null ? null : p.getParcelable(MidiDeviceInfo.PROPERTY_USB_DEVICE);
+        return d instanceof android.hardware.usb.UsbDevice ? ((android.hardware.usb.UsbDevice) d).getDeviceName() : null;
+    }
+
+    /** For telling apart two devices with the same name. */
+    private static volatile MidiManager MM;
+
+    /** Each other FM-1's tab name ("FM-1 2"), by its name here: set with the tabs, shown in the MIDI list. */
+    static final java.util.Map<String, String> LABELS = new java.util.concurrent.ConcurrentHashMap<>();
+
+
+    static String name(MidiDeviceInfo i) {
+        String n = baseName(i);
+        // Two different devices with one name (DARK-1 and PERF-1 both say "RedtailWorks HYP-1 FM-1"): the second is
+        // "... 2", by its USB address, so each can be picked. One device Android lists twice keeps its one name.
+        String at = usbAddress(i);
+        MidiManager m = MM;
+        if (at != null && m != null) {
+            java.util.TreeSet<String> addresses = new java.util.TreeSet<>();
+            for (MidiDeviceInfo o : m.getDevices()) {
+                String oa = usbAddress(o);
+                if (oa != null && baseName(o).equals(n)) addresses.add(oa);
+            }
+            addresses.add(at);
+            int k = addresses.headSet(at).size();
+            if (k > 0) n = n + " " + (k + 1);
+        }
         String how = i.getType() == MidiDeviceInfo.TYPE_BLUETOOTH ? "Bluetooth" : i.getType() == MidiDeviceInfo.TYPE_USB ? "USB" : "app";
         return n + " (" + how + ")";
     }
