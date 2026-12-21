@@ -2786,6 +2786,13 @@ public class MainActivity extends Activity {
         }
         Fm1Port l = link;
         if (l == null) return;
+        // Over Wi-Fi the FM-1 sends back its screen, not its notes: the spyglass hears the keys played here instead
+        // (key 0 = F3, the FM-1's keys at its middle octave; over the cable and Bluetooth the FM-1's own notes come back)
+        if (l.wifi != null && m.length == 8 && m[4] == 7 && m[5] >= 14 && m[5] < 14 + 27) {
+            int note = 53 + m[5] - 14;
+            played.keys.feed(m[6] == 1 ? new byte[] {(byte) 0x90, (byte) note, 100} : new byte[] {(byte) 0x80, (byte) note, 0}, 0, 3);
+            if (glass != null) glass.postInvalidate();
+        }
         try {
             if (baseOn) {
                 Fm1Base.panel.take(m);
