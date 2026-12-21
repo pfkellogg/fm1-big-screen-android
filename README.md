@@ -327,7 +327,7 @@ firmware built with Wi-Fi. The first one is **BIG SCREEN CLASSICAL WI-FI 1.0**, 
 [download it here](https://github.com/pfkellogg/fm1-base-wifi/releases/tag/classical-wifi-1.0). Other firmwares that
 use the Big Screen protocol get Wi-Fi in the coming days. It's built on fm1-base by Charles Vestal, with the Wi-Fi of
 Henri David ([pull request #132](https://github.com/charlesvestal/fm1-base/pull/132)). Android 10 or later.
-Video: https://youtu.be/vjTz3CrxP-o
+Videos: [it's released](https://youtu.be/R1bAme6J7SI) · [6 steps in a minute](https://youtube.com/shorts/StJhXzjcPKk) · [on a tablet](https://youtu.be/vjTz3CrxP-o)
 
 1. Switch the FM-1 on. For a minute, the bottom of its screen shows its network's name (**WI-FI FM1-** and four
    characters) and an 8-digit **PASSWORD**. Hold PLAY for 2 seconds to show them again.
