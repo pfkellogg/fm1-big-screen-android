@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
     private volatile String bleOther;
     /** The Bluetooth radio link to the FM-1 is up (not just Android trying to reach it). */
     private volatile boolean bleLinked;
-    private Button btButton;
+    private Button btButton, wifiButton;
 
     private Codec.Look look = Codec.Look.COLOR;
     private boolean confirming, full;
@@ -231,9 +231,20 @@ public class MainActivity extends Activity {
         updateButton.setVisibility(View.GONE);
         bar.addView(updateButton);
         bleOff = prefs.getBoolean("bleOff", false);
+        if (!prefs.getString("wifiName", "").isEmpty()) // (the FM-1 over Wi-Fi, joined before: Android joins it again when it is on)
+            Fm1Wifi.join(this, prefs.getString("wifiName", ""), prefs.getString("wifiPassword", ""));
         btButton = button("BT", v -> manageBle());
         btButton.setVisibility(View.GONE);
         bar.addView(btButton);
+        wifiButton = button("Wi-Fi", v -> {
+            Fm1Port l = link;
+            if (l != null && l.wifi != null && Fm1Wifi.pairAsk) { // (the code box again, after Not now)
+                pairSentAt = 0;
+                if (pairDialog == null) askPairCode(l.wifi);
+            } else askWifi();
+        });
+        wifiButton.setVisibility(View.GONE);
+        bar.addView(wifiButton);
         try {
             bundled = Codec.buildId(new String(asset("FM1_BIG_SCREEN_V14.build-identity.json")));
         } catch (IOException ignored) {
@@ -733,6 +744,19 @@ public class MainActivity extends Activity {
     // ---- the link: open the FM-1, keep saying hello, ask what it is
 
     /** On a thread of its own: opening waits for Android, and the FM-1 stops sending 3 s after the last hello. */
+    /** All notes off in the sounds of this device: the built-in AIK Piano and the Mellotron. */
+    private void silenceHere() {
+        byte[] off = new byte[48];
+        for (int ch = 0; ch < 16; ch++) {
+            off[ch * 3] = (byte) (0xb0 | ch);
+            off[ch * 3 + 1] = 123;
+        }
+        Inputs in = inputs;
+        if (in != null && in.synth != null) in.synth.midi(off);
+        Mellotron mel = Mellotron.active;
+        if (mel != null) mel.allOff();
+    }
+
     private void keepLinked(int gen) {
         long lookedAt = 0, helloAt = 0, keysLookedAt = 0, otherAt = 0, baseAt = 0, extrasAt = 0;
         boolean askedIdentity = false, askedBuild = false, askedInfo = false, baseFirst = true;
@@ -742,13 +766,22 @@ public class MainActivity extends Activity {
         final long[] baseAskAt = {1000, 5000, 6000}; // ms after opening: clear of the questions at 2, 3 and 4 s
         Fm1Port told = null;
         boolean downSent = false; // the FM-1 turned down (CC 11) on this link
+        Fm1Port heldBy = null; // the link notes went to last time round
         while (running && gen == linkGen) {
+            if (link != heldBy) {
+                // The FM-1 came or went (a restart over Wi-Fi, a cable): the keys' notes change places between it and
+                // the sounds here, so a note started on one would wait for its release on the other: all off, both.
+                heldBy = link;
+                silenceHere();
+                if (heldBy != null) Keys.silence(heldBy);
+            }
             if (rescan) {
                 rescan = false;
                 lookedAt = 0;
             }
             Fm1Port l = link;
             if (l != null && l.usb != null && !l.usb.present(um)) lost = true; // (straight USB: unplugged)
+            if (l != null && l.wifi != null && !l.wifi.present()) lost = true; // (Wi-Fi: off the FM-1's network)
             if (l != null && (lost || installing())) {
                 link = null;
                 l.close();
@@ -794,6 +827,8 @@ public class MainActivity extends Activity {
             if (l == null && !installing() && now - lookedAt >= 2000) {
                 lookedAt = now;
                 l = openFm1();
+                if (l == null && !usbFm1() && extras.isEmpty())
+                    l = Fm1Port.openWifi(this, this::onMessage); // (no cable, no Bluetooth: the FM-1's own Wi-Fi)
                 if (l == null && !extras.isEmpty()) {
                     // the one picked went and the others are all extras: the first of them becomes the one picked
                     Extra e = extras.remove(0);
@@ -1700,7 +1735,42 @@ public class MainActivity extends Activity {
     private long clampAskedAt;
     private Button clampButton;
     private TextView clampLight, clampBadge;
-    private static final int REQ_BIRD = 4711;
+    private static final int REQ_BIRD = 4711, REQ_SOUND = 4712;
+    /** A sound file made with Sample Maker (aikellogg.com/#/sample-maker) or any mellotron-<id>.zip. */
+    private void pickSoundFile() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+        try { startActivityForResult(i, REQ_SOUND); } catch (Exception e) { birdsSay("This device has no file picker"); }
+    }
+    private void addSoundFile(Uri uri) {
+        new Thread(() -> {
+            String name = null;
+            try (android.database.Cursor c = getContentResolver().query(uri, new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst()) name = c.getString(0);
+            } catch (Exception ignored) { }
+            final String id = Sounds.idFromFileName(name);
+            if (id == null) { birdsSay("That file has no sound name: use the file Sample Maker made"); return; }
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                int r;
+                while ((r = in.read(buf)) > 0) {
+                    out.write(buf, 0, r);
+                    if (out.size() > (200 << 20)) throw new java.io.IOException("too big");
+                }
+                birdsSay("Adding " + id + "…");
+                Sounds.installZip(this, id, out.toByteArray());
+                main.post(() -> {
+                    setMellotron(id);                            // play it straight away
+                    android.widget.Toast.makeText(this, id + " is ready: pick it in the Sound menu", android.widget.Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                birdsSay("Couldn't add that sound (" + e.getMessage() + ")");
+            }
+        }, "Add sound").start();
+    }
     private void pickBird() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1713,6 +1783,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == REQ_SOUND && result == RESULT_OK && data != null && data.getData() != null) { addSoundFile(data.getData()); return; }
         if (code != REQ_BIRD || result != RESULT_OK || data == null || data.getData() == null) return;
         final Uri uri = data.getData();
         new Thread(() -> {
@@ -1920,9 +1991,26 @@ public class MainActivity extends Activity {
                         ? "Or over Bluetooth: turn on the FM-1's Bluetooth MIDI (on its BLUETOOTH page), then:"
                         : "Or over Bluetooth: it connects by itself when the FM-1's Bluetooth MIDI is on (its BLUETOOTH page). A different FM-1?"));
                 if (!bleScanning) row(button(tr("Find the FM-1 over Bluetooth"), v -> findBle()));
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    String wifiName = prefs.getString("wifiName", "");
+                    String js = Fm1Wifi.joinState;
+                    body(tr(wifiName.isEmpty() ? "Or over Wi-Fi, if its firmware has it: the FM-1 shows its network name and password on its screen."
+                            : js.equals("not found") ? "Over Wi-Fi: \"" + wifiName + "\" wasn't found (or the connection was refused). Is the FM-1 on, and its password right?"
+                            : "Over Wi-Fi: joining \"" + wifiName + "\" when it's on…"));
+                    row(button(wifiName.isEmpty() ? "Connect over Wi-Fi" : "Wi-Fi network…", v -> askWifi()));
+                }
                 break;
             case "connecting":
                 heading(tr("Connecting to the FM-1…"));
+                break;
+            case "wifi":
+                heading(Fm1Wifi.pairAsk ? "Hold PLAY on the FM-1 for 2 seconds" : "Waiting for the FM-1's screen over Wi-Fi…");
+                if (Fm1Wifi.pairAsk) {
+                    body("Hold PLAY on the FM-1 for 2 seconds to let this tablet in. Or type the code it shows: tap Wi-Fi: code above.");
+                    break;
+                }
+                body("This tablet is on the FM-1's Wi-Fi network. Its screen comes by itself, usually within a few seconds (a little longer just after the FM-1 is switched on).");
+                body("If it doesn't come: move closer to the FM-1, or check that its firmware has the Big Screen over Wi-Fi turned on.");
                 break;
             case "original":
                 heading(tr("This FM-1 has M-VAVE's original firmware"));
@@ -2040,6 +2128,9 @@ public class MainActivity extends Activity {
         if (l == null) return "plug:" + (bleOff ? "off" : "") + (bleOther != null ? "busy" : ""); // the panel redraws when Bluetooth changes
         // The FM-1 only sends what changes, so a still screen is quiet: once it has come, keep it.
         if (screenSince(opened)) return null;
+        // Over Wi-Fi: only a firmware with the mirror over Wi-Fi makes this network, so no firmware advice (installs
+        // need USB anyway); a quiet moment is the FM-1 starting up, or the radio, and the screen comes by itself.
+        if (l.wifi != null) return "wifi";
         if (System.currentTimeMillis() - opened < QUIET) return "connecting";
         String id;
         synchronized (this) {
@@ -2067,7 +2158,7 @@ public class MainActivity extends Activity {
         }
         // Short: the buttons leave the title little room on a tablet.
         String t = onBle ? "Bluetooth" : "FM-1 Big Screen";   // (names: as they are)
-        if (l != null && fw != null) t = (onBle ? "BT · " : "") + Codec.firmwareName(fw, id);
+        if (l != null && fw != null) t = (onBle ? "BT · " : l.wifi != null ? "Wi-Fi · " : "") + Codec.firmwareName(fw, id);
         if (!t.contentEquals(title.getText())) title.setText(t);
         // Only over M-VAVE's Open firmware: another firmware with the mirror (ChoralRoot + Big Screen) stays.
         boolean offer = l != null && !onBle && installer == null && b != null && !bundled.isEmpty() && !b.equals(bundled)
@@ -2079,6 +2170,28 @@ public class MainActivity extends Activity {
         if (bt != null) bt = tr(bt);
         if (bt != null && !bt.contentEquals(btButton.getText())) btButton.setText(bt);
         btButton.setVisibility(bt != null ? View.VISIBLE : View.GONE);
+        // Wi-Fi (Android 10 and later): on it, joining it, or a way in while no FM-1 is plugged in.
+        boolean onWifi = l != null && l.wifi != null;
+        String wf = android.os.Build.VERSION.SDK_INT < 29 || (l != null && !onWifi) ? null
+                : onWifi && Fm1Wifi.vpnBlocks && !screenSince(opened) ? "Wi-Fi: VPN" : onWifi ? "Wi-Fi: on"
+                : prefs.getString("wifiName", "").isEmpty() ? "Wi-Fi…"
+                : Fm1Wifi.joinState.equals("not found") ? "Wi-Fi: not found" : "Wi-Fi: joining";
+        if (onWifi && Fm1Wifi.pairAsk) wf = "Wi-Fi: code";
+        if (wf != null && !wf.contentEquals(wifiButton.getText())) wifiButton.setText(wf);
+        // the FM-1 asks for the code on its screen (pairing): a box for it, again after a wrong one
+        if (onWifi && Fm1Wifi.pairAsk) {
+            if (pairDialog == null && System.currentTimeMillis() - pairSentAt > 1500) askPairCode(l.wifi);
+        } else if (pairDialog != null) {
+            pairDialog.dismiss();
+            pairDialog = null;
+        }
+        if (!(onWifi && Fm1Wifi.pairAsk)) pairSaid = false;
+        if (onWifi != wifiLamp) { // the lamp beside the screen (ScreenView)
+            wifiLamp = onWifi;
+            screen.setContentDescription(onWifi ? "The FM-1 is connected over Wi-Fi" : null);
+            screen.invalidate();
+        }
+        wifiButton.setVisibility(wf != null ? View.VISIBLE : View.GONE);
         if (bleLinked != shownLinked) { // the panel says whether the radio link is up
             shownLinked = bleLinked;
             shown = "";
@@ -2086,6 +2199,101 @@ public class MainActivity extends Activity {
     }
 
     private boolean shownLinked;
+    /** The Wi-Fi code box while it's up; when the last code went. */
+    private AlertDialog pairDialog;
+    private boolean pairSaid;
+    private long pairSentAt;
+
+    /** The FM-1 over Wi-Fi shows WI-FI CODE and four digits at the bottom of its screen: typed here, sent to it. */
+    private void askPairCode(Fm1Wifi w) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(10), dp(20), 0);
+        TextView big = new TextView(this);
+        big.setTextSize(36);
+        big.setTypeface(null, android.graphics.Typeface.BOLD);
+        big.setTextColor(0xFFFFD25A);
+        big.setText("Hold PLAY on the FM-1 for 2 seconds");
+        box.addView(big);
+        TextView t = new TextView(this);
+        t.setTextSize(20);
+        t.setText((Fm1Wifi.pairWrong ? "That code didn't match. Look at the FM-1's screen and try again.\n\n" : "")
+                + "That lets this tablet in, until the FM-1 is switched off. A quick press still plays the music as always.\n\nOr type the code the FM-1 shows under WI-FI: HOLD PLAY (it changes after a minute):");
+        if (!pairSaid) { // (said once: no reading needed)
+            pairSaid = true;
+            speak("To connect over Wi-Fi, hold PLAY on the FM-1 for two seconds.");
+        }
+        android.widget.EditText code = new android.widget.EditText(this);
+        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        code.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(4)});
+        code.setTextSize(36);
+        code.setSingleLine(true);
+        if (android.os.Build.VERSION.SDK_INT >= 26) code.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        box.addView(t);
+        box.addView(code);
+        pairDialog = dialog().setTitle("FM-1 Wi-Fi code").setView(box)
+                .setPositiveButton("Connect", (d, x) -> {
+                    String c = code.getText().toString();
+                    pairDialog = null;
+                    if (c.length() != 4) return;
+                    pairSentAt = System.currentTimeMillis();
+                    new Thread(() -> {
+                        try {
+                            w.sendCode(Integer.parseInt(c));
+                        } catch (IOException | NumberFormatException ignored) {
+                        }
+                    }).start();
+                })
+                .setNegativeButton("Not now", (d, x) -> { pairDialog = null; pairSentAt = System.currentTimeMillis() + 60000; })
+                .setCancelable(false)
+                .show();
+        code.requestFocus();
+        if (pairDialog.getWindow() != null)
+            pairDialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+    }
+    /** The FM-1 comes over Wi-Fi: a big green lamp beside its screen. */
+    private boolean wifiLamp;
+
+    /** The FM-1's own Wi-Fi network: its name and password (shown on its screen), saved; Android joins it. */
+    private void askWifi() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(10), dp(20), 0);
+        android.widget.EditText name = new android.widget.EditText(this), pw = new android.widget.EditText(this);
+        name.setHint("Network name, e.g. FM1-0B65");
+        name.setSingleLine(true);
+        name.setText(prefs.getString("wifiName", ""));
+        pw.setHint("Password");
+        pw.setSingleLine(true);
+        pw.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        pw.setText(prefs.getString("wifiPassword", ""));
+        TextView t = new TextView(this);
+        t.setText(Fm1Wifi.vpnBlocks
+                ? "A VPN on this tablet (Tailscale, say) keeps this app off the FM-1's network. In the VPN app, leave FM-1 Big Screen out (split tunnelling, or excluded apps), or turn the VPN off while you play.\n\nThe FM-1's network name and password, as it shows them on its screen:"
+                : "As the FM-1 shows them on its screen. Android asks once whether this app may connect to it.");
+        if (android.os.Build.VERSION.SDK_INT >= 26) { // (not offered to a password manager: it's the FM-1's)
+            name.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+            pw.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        box.addView(t);
+        box.addView(name);
+        box.addView(pw);
+        AlertDialog.Builder b = dialog().setTitle("FM-1 over Wi-Fi").setView(box)
+                .setPositiveButton("Connect", (d, w) -> {
+                    String n = name.getText().toString().trim(), p = pw.getText().toString().trim();
+                    prefs.edit().putString("wifiName", n).putString("wifiPassword", p).apply();
+                    Fm1Wifi.join(this, n, p);
+                    shown = "";
+                })
+                .setNegativeButton("Close", null);
+        if (!prefs.getString("wifiName", "").isEmpty())
+            b.setNeutralButton("Forget", (d, w) -> {
+                prefs.edit().remove("wifiName").remove("wifiPassword").apply();
+                Fm1Wifi.leave(this);
+                shown = "";
+            });
+        b.show();
+    }
 
     /** The Bluetooth connection: what's using the FM-1, and a way to let go of it. */
     private void manageBle() {
@@ -2462,6 +2670,8 @@ public class MainActivity extends Activity {
                 acts.add(null);
             }
         }
+        labels.add(0, "Add a sound from a file (Sample Maker, aikellogg.com)");   // mellotron-<id>.zip: 35 FLAC strips
+        acts.add(0, this::pickSoundFile);
         if (Rich.supported()) {                                          // Rich sounds: GeneralUser GS, 32 MB (Rich.java)
             labels.add(0, tr(Rich.downloaded(this) ? "Rich sounds, 128 instruments  (downloaded: tap to remove)"
                     : "Rich sounds, 128 instruments  (download, 32 MB)"));
@@ -2979,6 +3189,13 @@ public class MainActivity extends Activity {
         }
         Fm1Port l = link;
         if (l == null) return;
+        // Over Wi-Fi the FM-1 sends back its screen, not its notes: the spyglass hears the keys played here instead
+        // (key 0 = F3, the FM-1's keys at its middle octave; over the cable and Bluetooth the FM-1's own notes come back)
+        if (l.wifi != null && m.length == 8 && m[4] == 7 && m[5] >= 14 && m[5] < 14 + 27) {
+            int note = 53 + m[5] - 14;
+            played.keys.feed(m[6] == 1 ? new byte[] {(byte) 0x90, (byte) note, 100} : new byte[] {(byte) 0x80, (byte) note, 0}, 0, 3);
+            if (glass != null) glass.postInvalidate();
+        }
         try {
             if (baseOn) {
                 Fm1Base.panel.take(m);
@@ -3353,6 +3570,11 @@ public class MainActivity extends Activity {
     /** Every button's look: rounded yellow, black bold text; pressed a deeper yellow; with the remote's focus on it (a
      *  TV) white with a thick blue edge, so you can see where you are. */
     private android.graphics.drawable.StateListDrawable buttonLook() {
+        return buttonLook(0xffffd60a, 0xffb89600);
+    }
+
+    /** A button's look with its own colour (fill, edge): the Wi-Fi light is green while the FM-1 comes over Wi-Fi. */
+    private android.graphics.drawable.StateListDrawable buttonLook(int fill, int edge) {
         float r = dp(14);
         android.graphics.drawable.GradientDrawable on = new android.graphics.drawable.GradientDrawable();
         on.setColor(Color.WHITE);
@@ -3362,8 +3584,8 @@ public class MainActivity extends Activity {
         down.setColor(0xffe0b800);
         down.setCornerRadius(r);
         android.graphics.drawable.GradientDrawable off = new android.graphics.drawable.GradientDrawable();
-        off.setColor(0xffffd60a);
-        off.setStroke(dp(1), 0xffb89600);
+        off.setColor(fill);
+        off.setStroke(dp(1), edge);
         off.setCornerRadius(r);
         android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
         bg.addState(new int[] {android.R.attr.state_focused}, on);
@@ -3628,7 +3850,31 @@ public class MainActivity extends Activity {
             if (testGrid)
                 android.util.Log.i("SmoothTest", (now ? "smooth" : "plain") + " age=" + (android.os.SystemClock.uptimeMillis()
                         - (now ? smoothShownAt : testFrameAt)) + " nsPerPx=" + (int) smoothNsPerPixel);
+            if (wifiLamp) drawWifiLamp(canvas);
         }
+
+        /** The Wi-Fi lamp: a big round green light at the screen's top left, in the black beside it (or over the
+         *  screen's corner when there's no room). */
+        private void drawWifiLamp(Canvas canvas) {
+            float r = dp(5), cx = dst.left - dp(18), cy = dst.top + dp(12);
+            if (cx - r * 1.6f < 0) cx = dst.left + dp(30);
+            lamp.setStyle(Paint.Style.FILL);
+            lamp.setColor(0x3328ff5a);
+            canvas.drawCircle(cx, cy, r * 1.6f, lamp);           // the glow
+            lamp.setColor(0x6628ff5a);
+            canvas.drawCircle(cx, cy, r * 1.3f, lamp);
+            lamp.setColor(0xff28e650);
+            canvas.drawCircle(cx, cy, r, lamp);
+            lamp.setColor(0xffd2ffdc);
+            canvas.drawCircle(cx - r * 0.35f, cy - r * 0.35f, r * 0.28f, lamp);   // the shine
+            lamp.setColor(0xff78ff8c);
+            lamp.setTextSize(dp(10));
+            lamp.setTextAlign(Paint.Align.CENTER);
+            lamp.setFakeBoldText(true);
+            canvas.drawText("Wi-Fi", cx, cy + r * 1.6f + dp(10), lamp);
+        }
+
+        private final Paint lamp = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         /** Every FM-1's screen at once, in as many columns as make them biggest; the one picked framed in yellow. */
         private void drawSideBySide(Canvas canvas) {
