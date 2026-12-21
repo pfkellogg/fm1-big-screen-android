@@ -150,7 +150,10 @@ final class Fm1Wifi implements Closeable {
         if (j != null) return j;
         ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) return null;
-        for (Network n : cm.getAllNetworks()) {
+        java.util.List<Network> all = new java.util.ArrayList<>(java.util.Arrays.asList(cm.getAllNetworks()));
+        Network act = cm.getActiveNetwork();
+        if (act != null && !all.contains(act)) all.add(act);
+        for (Network n : all) {
             LinkProperties lp = cm.getLinkProperties(n);
             if (lp == null) continue;
             for (LinkAddress a : lp.getLinkAddresses())
@@ -160,15 +163,27 @@ final class Fm1Wifi implements Closeable {
         return null;
     }
 
+    /** This device has an address on the FM-1's network (192.168.4.x), seen from its own interfaces: some tablets
+     * show an app no networks at all (ConnectivityManager lists none), though the Wi-Fi is on the FM-1's. */
+    static boolean onFm1Address() {
+        try {
+            for (java.net.NetworkInterface ni : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces()))
+                for (java.net.InetAddress a : java.util.Collections.list(ni.getInetAddresses()))
+                    if (a instanceof Inet4Address && a.getHostAddress().startsWith(NET_PREFIX)) return true;
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
     /** Null unless this device is on an FM-1's network. Never on the main thread. */
     static Fm1Wifi open(Context c, Codec.Sysex.Sink sink) {
         Network n = fm1Network(c);
-        if (n == null) return null;
+        if (n == null && !onFm1Address()) return null;
         DatagramSocket s = null;
         try {
             s = new DatagramSocket();
             try {
-                n.bindSocket(s);
+                if (n != null) n.bindSocket(s);
                 vpnBlocks = false;
             } catch (IOException e) {
                 vpnBlocks = vpnOn(c);
@@ -193,7 +208,7 @@ final class Fm1Wifi implements Closeable {
         long now = System.currentTimeMillis();
         if (now - checkedAt >= 2000) {
             checkedAt = now;
-            there = network.equals(fm1Network(context));
+            there = network != null ? network.equals(fm1Network(context)) : onFm1Address();
         }
         return open && there;
     }
