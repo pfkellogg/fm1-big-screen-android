@@ -1634,7 +1634,8 @@ public class MainActivity extends Activity {
     /** The keyboard on the screen shows while there's no MIDI keyboard and no FM-1 (whose own keys play). */
     private void showVirtualKeys() {
         if (virtualKeys == null) return;
-        boolean want = inputs != null && link == null && installer == null && inputs.froms().isEmpty();
+        // (not on a TV: the remote can't play them, and the page that says what to do shows there instead)
+        boolean want = !tv && inputs != null && link == null && installer == null && inputs.froms().isEmpty();
         int vis = want ? View.VISIBLE : View.GONE;
         if (virtualKeys.getVisibility() == vis) return;
         if (!want) virtualKeys.allOff();
@@ -2035,10 +2036,11 @@ public class MainActivity extends Activity {
         switch (parts[0]) {
             case "plug":
                 headingWithBigScreen(tr("No FM-1 yet"));
-                if (mm == null) {
-                    // No MIDI service (a Google TV box): straight over USB only, through a powered OTG hub.
+                if (mm == null || tv) {
+                    // A TV box: through a powered OTG hub. No MIDI service (a Google TV box, onn): straight over USB,
+                    // and the TV asks once whether the app may use the FM-1.
                     body(tr("Plug the FM-1 into this box's USB port through a powered USB OTG hub (the hub powers the box too), and turn it on."));
-                    body(tr("The first time, the TV asks whether this app may use the FM-1: choose OK with the remote."));
+                    if (mm == null) body(tr("The first time, the TV asks whether this app may use the FM-1: choose OK with the remote."));
                     break;
                 }
                 body(tr("Plug it into this phone or tablet with its USB cable (through a USB-C or OTG adapter if the phone needs one), and turn it on."));
@@ -2189,7 +2191,10 @@ public class MainActivity extends Activity {
         // No FM-1 with the spyglass on: no panel in the way, the spyglass goes on with whatever MIDI there is.
         // No FM-1: nobody waits. The built-in AIK Piano plays (and the keyboard on the screen, with no MIDI keyboard);
         // a synth plugged in later is found at once. (With no MIDI service there's no piano: the old page still says what to do.)
-        if (l == null && (glass != null || inputs != null)) return null;
+        // A TV (Fire Stick) with no FM-1 and no MIDI keyboard: the remote can't play the keys on the screen, so the page
+        // that says what to do, as on a box with no MIDI service (onn); a keyboard plugged in brings the piano.
+        boolean tvAlone = l == null && tv && (inputs == null || inputs.froms().isEmpty());
+        if (l == null && !tvAlone && (glass != null || inputs != null)) return null;
         if (l == null) return "plug:" + (bleOff ? "off" : "") + (bleOther != null ? "busy" : ""); // the panel redraws when Bluetooth changes
         // The FM-1 only sends what changes, so a still screen is quiet: once it has come, keep it.
         if (screenSince(opened)) return null;
