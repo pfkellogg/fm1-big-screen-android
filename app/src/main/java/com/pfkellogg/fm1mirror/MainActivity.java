@@ -179,9 +179,14 @@ public class MainActivity extends Activity {
     private Speak speakScreen;
     private Button speakButton;
     private LinearLayout bar, panel;
-    /** The bar's second row: the buttons after the lights that don't fit on one row at a readable size (a TV). */
-    private LinearLayout bar2;
-    private final java.util.List<Button> movable = new java.util.ArrayList<>();
+    /** The bar's four cards (the new look, as the desktop's 1.4.0) and its two rows (the second only when narrow). */
+    private Cards.Card cardScreen, cardSound, cardFm1, cardHelp;
+    private final LinearLayout[] barRows = new LinearLayout[2];
+    private android.widget.HorizontalScrollView unitsScroll;
+    private Button languageButton;
+    /** The figure button and its choice: the FM-1's screen alone, as big as it goes (simple), or the whole app. */
+    private Cards.FigureButton figure;
+    private boolean simple;
     private FrameLayout stage;
     private ScrollView panelScroll;
     private Button spyglassButton, fullButton, staleGet;   // (kept to relabel them when the language changes)
@@ -215,27 +220,40 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
 
+        // the bar, as on the wooden Big Screen (the desktop's 1.4.0): four cards, Screen, Sound, FM-1 and Language and
+        // help, each with its name in gold; four across when wide, two rows of two when narrow (fitBar), at the bottom
         bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(12), dp(8), dp(12), dp(8));
-        title = text("FM-1 Big Screen", 22, TEXT);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setBackgroundColor(Cards.LID_BG);
+        bar.setPadding(dp(8), dp(2), dp(8), dp(2));   // (thin: with the cards the bar is no taller than the old one-row bar)
+        cardScreen = new Cards.Card(this, "Screen", dp(1));
+        cardSound = new Cards.Card(this, "Sound", dp(1));
+        cardFm1 = new Cards.Card(this, "FM-1", dp(1));
+        cardHelp = new Cards.Card(this, "Language and help", dp(1));
+        for (int i = 0; i < 2; i++) {
+            barRows[i] = new LinearLayout(this);
+            barRows[i].setOrientation(LinearLayout.HORIZONTAL);
+            bar.addView(barRows[i], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        title = text("FM-1 Big Screen", 15, Cards.PILL_INK);   // what the FM-1 runs, first in the FM-1 card
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.setPadding(dp(4), 0, dp(4), 0);
+        cardFm1.flow.addView(title, new ViewGroup.MarginLayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         clampLight = clampLightView(16);                  // Volume Clamping on: a red light, always on the first row
         clampLight.setOnClickListener(v -> chooseClamp());
-        bar.addView(clampLight);
+        cardFm1.flow.addView(clampLight);
         updateButton = button(tr("Update FM-1"), v -> confirmUpdate());
         updateButton.setVisibility(View.GONE);
-        bar.addView(updateButton);
+        cardFm1.flow.addView(updateButton);
         bleOff = prefs.getBoolean("bleOff", false);
         if (!prefs.getString("wifiName", "").isEmpty()) // (the FM-1 over Wi-Fi, joined before: Android joins it again when it is on)
             Fm1Wifi.join(this, prefs.getString("wifiName", ""), prefs.getString("wifiPassword", ""));
         btButton = button("BT", v -> manageBle());
         btButton.setVisibility(View.GONE);
-        bar.addView(btButton);
+        cardFm1.flow.addView(btButton);
         wifiButton = button("Wi-Fi", v -> {
             Fm1Port l = link;
             if (l != null && l.wifi != null && Fm1Wifi.pairAsk) { // (the code box again, after Not now)
@@ -244,7 +262,7 @@ public class MainActivity extends Activity {
             } else askWifi();
         });
         wifiButton.setVisibility(View.GONE);
-        bar.addView(wifiButton);
+        cardFm1.flow.addView(wifiButton);
         try {
             bundled = Codec.buildId(new String(asset("FM1_BIG_SCREEN_V14.build-identity.json")));
         } catch (IOException ignored) {
@@ -253,17 +271,17 @@ public class MainActivity extends Activity {
         smoothOn = true;                                  // always on at start (the button turns it off until the app closes)
         keysButton = button("MIDI", v -> chooseMidi());
         labelsOf.put(keysButton, new String[] {"MIDI: Keystation 49"}); // (a longer name is cut short)
-        bar.addView(keysButton);
+        cardHelp.flow.addView(keysButton);
         mirrorButton = button("", v -> setMirror(!mirrorOn));
         labelsOf.put(mirrorButton, new String[] {"Mirror"});
-        bar.addView(mirrorButton);
+        cardScreen.flow.addView(mirrorButton);
         smoothButton = button("", v -> toggleSmooth());
         labelsOf.put(smoothButton, new String[] {"Smooth"});
-        bar.addView(smoothButton);
+        cardScreen.flow.addView(smoothButton);
         speakButton = button(tr("Speak"), v -> toggleSpeak()); // reads the FM-1's screen out loud (V; R: all of it again)
         speakButton.setContentDescription(tr("Speak the screen"));
-        speakButton.setAlpha(0.45f);
-        bar.addView(speakButton);
+        setSwitch(speakButton, false);
+        cardHelp.flow.addView(speakButton);
         speakScreen = new Speak(speakButton, new Speak.Screen() {
             @Override
             public int[] pixels() {
@@ -285,19 +303,19 @@ public class MainActivity extends Activity {
         if (prefs.getBoolean("speak", false)) speakButton.postDelayed(() -> { if (!speakScreen.on) toggleSpeak(); }, 1500);
         voiceButton = button(tr("Voice"), v -> toggleVoice());     // says what the Shuttle does out loud (off by default)
         labelsOf.put(voiceButton, new String[] {"Voice"});
-        voiceButton.setAlpha(shSpeak ? 1f : 0.45f);
+        setSwitch(voiceButton, shSpeak);
         voiceButton.setVisibility(View.GONE);                   // shown only while a ShuttleXpress is plugged in
-        bar.addView(voiceButton);
+        cardHelp.flow.addView(voiceButton);
         mellotronButton = button("", v -> soundMenu());          // one Sound menu (as the desktop's, 1.3.26)
         mellotronButton.setOnLongClickListener(v -> {
             soundMenu();
             return true;
         });
         Rich.pick = prefs.getInt("richPick", -1) < 0 ? null : prefs.getInt("richPick", -1);
-        bar.addView(mellotronButton);
+        cardSound.flow.addView(mellotronButton);
         birdsButton = button(tr("Upload bird song"), v -> { if (Birds.packInstalled(this)) pickBird(); else downloadBirds(); });   // BIG SCREEN BIRDS OF THE WORLD: the bird pack, then YOUR BIRD
         birdsButton.setVisibility(View.GONE);
-        bar.addView(birdsButton);
+        cardFm1.flow.addView(birdsButton);
         // Two lights, stacked: what you hear. Lit (green) = you hear it; tap one to switch it (remembered).
         fm1WithMellotron = prefs.getBoolean("fm1WithMellotron", true);
         lights = new LinearLayout(this);
@@ -343,8 +361,8 @@ public class MainActivity extends Activity {
         labelsOf.put(knobsButton, new String[] {"Knobs"});
         staleButton = button(tr("Get Knobs and Lights \u203A"), v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN))));
         staleButton.setVisibility(View.GONE);
-        bar.addView(staleButton);
-        bar.addView(knobsButton);
+        cardFm1.flow.addView(staleButton);
+        cardFm1.flow.addView(knobsButton);
         lightsButton = button("", v -> {
             lightsOn = !lightsOn;
             lightsAuto = false; // (yours now: the Lookout leaves it alone)
@@ -352,13 +370,14 @@ public class MainActivity extends Activity {
             showPanel();
         });
         labelsOf.put(lightsButton, new String[] {"Lights"});
-        bar.addView(lightsButton);
+        cardFm1.flow.addView(lightsButton);
         clampButton = button(trf("Volume clamping: {}", VolClamp.name(VolClamp.OFF)), v -> chooseClamp());   // only with a firmware that has it
         labelsOf.put(clampButton, new String[] {"Volume clamping: 95%"});
         clampButton.setVisibility(View.GONE);
-        bar.addView(clampButton);
+        cardFm1.flow.addView(clampButton);
         spyglassButton = button(tr("Spyglass"), v -> setGlass(glass == null));
-        bar.addView(spyglassButton);
+        setSwitch(spyglassButton, false);
+        cardScreen.flow.addView(spyglassButton);
         lookButton = button(tr(look.label), v -> nextLook());
         lookButton.setOnLongClickListener(v -> {      // long press: the look and the Language (as the desktop's Look menu)
             lookMenu();
@@ -372,16 +391,20 @@ public class MainActivity extends Activity {
                         android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK, tr("Screen colors and language")));
             }
         });
-        bar.addView(lookButton);
+        cardScreen.flow.addView(lookButton);
         fullButton = button(tr("Full screen"), v -> setFull(true));
-        bar.addView(fullButton);
-        root.addView(bar);
-        bar2 = new LinearLayout(this);
-        bar2.setOrientation(LinearLayout.HORIZONTAL);
-        bar2.setGravity(Gravity.CENTER_VERTICAL);
-        bar2.setPadding(dp(12), 0, dp(12), dp(8));
-        bar2.setVisibility(View.GONE);
-        root.addView(bar2);
+        cardScreen.flow.addView(fullButton);
+        // the app's language: first in its card, in gold, where it's easy to find (as the desktop's)
+        languageButton = button(languageName(), v -> languageMenu());
+        languageButton.setContentDescription(tr("Language"));
+        cardHelp.flow.addView(languageButton, 0);
+        for (Cards.Card k : cards()) for (int i = 0; i < k.flow.getChildCount(); i++)
+            if (k.flow.getChildAt(i) instanceof Button) newLook((Button) k.flow.getChildAt(i));
+        languageButton.setTextColor(Cards.ink(Cards.PILL_ON, Cards.DARK_INK));
+        staleButton.setBackground(buttonLook(0xffffd21f, 0xffb89600));   // (the way to Knobs and Lights: yellow, as the desktop's)
+        staleButton.setTextColor(Color.BLACK);
+        updateButton.setBackground(buttonLook());
+        updateButton.setTextColor(Color.BLACK);
         sideBySide = prefs.getBoolean("sideBySide", false);
         locked = prefs.getBoolean("locked", false);
         unitsRow = new LinearLayout(this);               // several FM-1s: a tab each, Side by side, the lock
@@ -391,14 +414,12 @@ public class MainActivity extends Activity {
         unitsRow.setVisibility(View.GONE);
         android.widget.HorizontalScrollView unitsScroll = new android.widget.HorizontalScrollView(this);
         unitsScroll.addView(unitsRow);
-        root.addView(unitsScroll);
-        boolean after = false;                     // the buttons after the lights may go to the second row
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            View c = bar.getChildAt(i);
-            if (c == lights) after = true;
-            else if (after && c instanceof Button) movable.add((Button) c);
-        }
-        bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> bar.post(this::fitBar));
+        unitsScroll.setBackgroundColor(Cards.LID_BG);
+        this.unitsScroll = unitsScroll;
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) bar.post(this::fitBar);
+        });
+        bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> bar.post(this::fitBar));   // (a button shown or hidden)
 
         stage = new FrameLayout(this);
         screen = new ScreenView(this);
@@ -508,6 +529,17 @@ public class MainActivity extends Activity {
         staleBox.addView(staleGet = button(tr("Get it at aikellogg.com \u203A"), v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN)))));
         staleBox.setVisibility(View.GONE);
         root.addView(staleBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(unitsScroll);                    // the FM-1s' tabs, then the bar, at the bottom (as the desktop's)
+        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // the figure button, top right of the big screen: the FM-1's screen alone, or the whole app (remembered)
+        figure = new Cards.FigureButton(this, dp(1));
+        figure.setOnClickListener(v -> setSimple(!simple));
+        simple = prefs.getBoolean("simpleView", false);
+        figure.setSimple(simple, false);
+        FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP | Gravity.END);
+        fl.setMargins(0, dp(10), dp(10), 0);
+        stage.addView(figure, stage.indexOfChild(flashBox), fl);   // (under the Lookout's flash, over the rest)
+        applyView();
         showPanel();
         // A TV crops the picture's edges (overscan): keep the FM-1's screen, and its bottom row, inside the safe area.
         tv = getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK);
@@ -583,7 +615,7 @@ public class MainActivity extends Activity {
     /** The controls of the keyboard touched last (or the pair shown), beside the FM-1's screen; Big Knobs has the sides when it's on. */
     private void showControls() {
         Controls c = null;
-        if (link != null && mirrorOn && installer == null && !sideBySideNow() && knobsView.getVisibility() != View.VISIBLE) {
+        if (link != null && mirrorOn && installer == null && !sideBySideNow() && !simpleNow() && knobsView.getVisibility() != View.VISIBLE) {
             if (inputs == null) c = usbControls;
             else {
                 if (inputs.touched != null) c = inputs.controls(inputs.touched);
@@ -662,13 +694,18 @@ public class MainActivity extends Activity {
     private boolean tv, barAsleep, swallowUp;
     private View barFocus;
     private final Runnable sleepBar = () -> {
-        if (full || barAsleep || panelScroll.getVisibility() == View.VISIBLE) return;
+        if (full || barAsleep || panelScroll.getVisibility() == View.VISIBLE || simpleNow()) return;   // (the simple view: no bar to hide)
         View f = getCurrentFocus();
-        barFocus = f != null && f.getParent() == bar ? f : null;
+        barFocus = f != null && inBar(f) ? f : null;
         barAsleep = true;
-        bar.setVisibility(View.INVISIBLE); // (its room kept: the FM-1's screen doesn't change size when it comes and goes)
-        if (bar2.getVisibility() == View.VISIBLE) bar2.setVisibility(View.INVISIBLE);
+        if (bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.INVISIBLE); // (its room kept: the FM-1's screen doesn't change size when it comes and goes)
     };
+
+    /** A view in the bar's cards. */
+    private boolean inBar(View v) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p == bar) return true;
+        return false;
+    }
 
     /** The remote was used: show the bar (if it slept) and start counting again. */
     private void wakeBar() {
@@ -676,8 +713,7 @@ public class MainActivity extends Activity {
         main.removeCallbacks(sleepBar);
         if (barAsleep) {
             barAsleep = false;
-            bar.setVisibility(View.VISIBLE);
-            if (bar2.getChildCount() > 0) bar2.setVisibility(View.VISIBLE);
+            if (bar.getVisibility() == View.INVISIBLE) bar.setVisibility(View.VISIBLE);
             if (barFocus != null) barFocus.requestFocus();
         }
         main.postDelayed(sleepBar, BAR_SECONDS * 1000);
@@ -1050,7 +1086,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean sideBySideNow() {
-        return sideBySide && !extras.isEmpty() && mirrorOn;
+        return (sideBySide || simpleNow()) && !extras.isEmpty() && mirrorOn;   // (the simple view, several FM-1s: their screens in a grid, as the desktop's)
     }
 
     /** A tab's name: "FM-1 2 · SHRUB". */
@@ -1097,20 +1133,24 @@ public class MainActivity extends Activity {
                 unitsRow.addView(unitTab(un, false, e));
             }
         }
-        Button sbs = button(tr(sideBySide ? "Side by side: on" : "Side by side"), v -> {
+        Button sbs = button(tr("Side by side"), v -> {
             sideBySide = !sideBySide;
             prefs.edit().putBoolean("sideBySide", sideBySide).apply();
             for (Extra x : extras) x.changed = true;
             showUnits();
         });
+        setSwitch(sbs, sideBySide);                      // (a switch: lit teal while on)
+        switches.remove(sbs);                            // (made again each time: not one of the bar's)
         unitsRow.addView(sbs);
         Button lock = button(tr(locked ? "LOCKED: knobs move all" : "Unlocked: one FM-1"), v -> {
             locked = !locked;
             prefs.edit().putBoolean("locked", locked).apply();
             showUnits();
         });
-        if (locked) lock.setBackground(flat(0xffff9628));
-        else greyOut(lock);
+        if (locked) {
+            lock.setBackground(Cards.pill(dp(1), 0xffff9628, 0xffb86a10));
+            lock.setTextColor(Cards.ink(Cards.DARK_INK, Cards.DARK_INK));
+        } else greyOut(lock);
         unitsRow.addView(lock);
         screen.invalidate();
     }
@@ -1118,19 +1158,17 @@ public class MainActivity extends Activity {
     private Button unitTab(String name, boolean picked, Extra e) {
         Button b = button(name, v -> { if (e != null) pick(e); });
         if (!picked) greyOut(b);
+        else {                                       // the one picked: lit yellow, dark words (as the desktop's tabs)
+            b.setBackground(Cards.pill(dp(1), Cards.PILL_ON, Cards.PILL_ON));
+            b.setTextColor(Cards.ink(Cards.DARK_INK, Cards.DARK_INK));
+        }
         return b;
     }
 
+    /** A tab not picked, the lock while unlocked: gray, light-gray words (the remote's focus still shows). */
     private void greyOut(Button b) {
-        b.setBackground(flat(0xff3a3a3a));
-        b.setTextColor(Color.WHITE);
-    }
-
-    private android.graphics.drawable.GradientDrawable flat(int color) {
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(14));
-        return d;
+        b.setBackground(Cards.pill(dp(1)));
+        b.setTextColor(Cards.ink(Cards.PILL_INK, Cards.DARK_INK));
     }
 
     private void dropBle() {
@@ -1682,6 +1720,7 @@ public class MainActivity extends Activity {
     /** The spyglass on or off; it stays as it was next time. */
     private void setGlass(boolean on) {
         prefs.edit().putBoolean("glass", on).apply();
+        setSwitch(spyglassButton, on);
         if (on == (glass != null)) return;
         if (on) {
             // The FM-1's sound for the spyglass's waveform: Android calls any audio input the microphone.
@@ -1690,6 +1729,7 @@ public class MainActivity extends Activity {
             glass = new Glass(this, prefs, this::chooseMidi, this::nextPair, () -> sound);
             stage.addView(glass);
             glass.setFocusable(true); // (a TV: the remote reaches it; OK opens the MIDI connections)
+            if (figure != null) figure.bringToFront();   // (the figure button stays in sight)
             showPair();
             stage.post(() -> {
                 if (glass != null) glass.place(stage.getWidth(), stage.getHeight());
@@ -1948,7 +1988,10 @@ public class MainActivity extends Activity {
         String need = ins != null ? installState(ins) : need();
         boolean picture = need == null;
         screen.setVisibility(picture ? View.VISIBLE : View.GONE);
-        panelScroll.setVisibility(picture ? View.GONE : View.VISIBLE);
+        if (panelScroll.getVisibility() != (picture ? View.GONE : View.VISIBLE)) {
+            panelScroll.setVisibility(picture ? View.GONE : View.VISIBLE);
+            applyView();                              // (help on show: the bar too; the simple view after it)
+        }
         if (knobsView != null) knobsView.setFocusable(picture); // (the remote never lands on knobs hidden under help)
         if (glass != null) glass.setVisibility(picture ? View.VISIBLE : View.GONE);
         if (picture) {
@@ -2923,13 +2966,14 @@ public class MainActivity extends Activity {
     private void showPanel() {
         knobsButton.setText(tr("Knobs"));
         lightsButton.setText(tr("Lights"));
-        knobsButton.setAlpha(knobsOn ? 1f : 0.45f);        // on: bright yellow; off: dimmed
-        lightsButton.setAlpha(lightsOn ? 1f : 0.45f);
+        setSwitch(knobsButton, knobsOn);                   // on: lit teal; off: dark
+        setSwitch(lightsButton, lightsOn);
         boolean stale = stale();
         panelView.showLights = lightsOn;
-        panelView.setVisibility(lightsOn && !stale ? View.VISIBLE : View.GONE);
-        knobsView.setVisibility(knobsOn && !stale ? View.VISIBLE : View.GONE);
-        staleBox.setVisibility(stale && (knobsOn || lightsOn) ? View.VISIBLE : View.GONE);
+        boolean alone = simpleNow();                      // (the figure button's simple view: the FM-1's screen alone)
+        panelView.setVisibility(lightsOn && !stale && !alone ? View.VISIBLE : View.GONE);
+        knobsView.setVisibility(knobsOn && !stale && !alone ? View.VISIBLE : View.GONE);
+        staleBox.setVisibility(stale && (knobsOn || lightsOn) && !alone ? View.VISIBLE : View.GONE);
         staleButton.setVisibility(stale && !knobsOn && !lightsOn ? View.VISIBLE : View.GONE);
         drawnStale = stale;
         knobsView.invalidate();
@@ -3123,7 +3167,7 @@ public class MainActivity extends Activity {
     private void toggleVoice() {
         shSpeak = !shSpeak;
         prefs.edit().putBoolean("voice", shSpeak).apply();
-        if (voiceButton != null) voiceButton.setAlpha(shSpeak ? 1f : 0.45f);
+        if (voiceButton != null) setSwitch(voiceButton, shSpeak);
         shShow(tr(shSpeak ? "Voice on" : "Voice off"));
         if (tts != null) tts.stop();
         if (shSpeak) speak("Voice on");
@@ -3132,7 +3176,7 @@ public class MainActivity extends Activity {
     /** The Speak button (or V): the FM-1's screen read out loud, or not. */
     private void toggleSpeak() {
         speakScreen.toggle();
-        speakButton.setAlpha(speakScreen.on ? 1f : 0.45f);
+        setSwitch(speakButton, speakScreen.on);
         prefs.edit().putBoolean("speak", speakScreen.on).apply();
     }
 
@@ -3224,10 +3268,10 @@ public class MainActivity extends Activity {
 
     /** The buttons say what they do, and the hidden mirror keeps a way back. */
     private void showMirrors() {
-        mirrorButton.setText(tr("Mirror"));                // on: bright yellow; off: dimmed (short: the bar fits)
+        mirrorButton.setText(tr("Mirror"));                // on: lit teal; off: dark (short: the bar fits)
         smoothButton.setText(tr("Smooth"));
-        mirrorButton.setAlpha(mirrorOn ? 1f : 0.45f);
-        smoothButton.setAlpha(smoothOn ? 1f : 0.45f);
+        setSwitch(mirrorButton, mirrorOn);
+        setSwitch(smoothButton, smoothOn);
         showMirror.setVisibility(mirrorOn ? View.GONE : View.VISIBLE);
     }
 
@@ -3290,6 +3334,8 @@ public class MainActivity extends Activity {
         spyglassButton.setText(tr("Spyglass"));
         lookButton.setText(tr(look.label));
         fullButton.setText(tr("Full screen"));
+        languageButton.setText(languageName());
+        for (Cards.Card k : cards()) k.retitle();
         showMirror.setText(tr("Show mirror"));
         staleText.setText(tr("This firmware has the older Big Screen: the screen only. For Big Knobs and Key Lights, install its new version."));
         staleGet.setText(tr("Get it at aikellogg.com ›"));
@@ -3302,7 +3348,8 @@ public class MainActivity extends Activity {
         showPair();
         shown = "";                                   // (the help page: drawn again)
         update();
-        screen.invalidate();
+        applyView();
+        barScale = -1f;                               // (every button sized again for its new words)
         bar.post(this::fitBar);
     }
 
@@ -3337,8 +3384,7 @@ public class MainActivity extends Activity {
         }
         full = on;
         barAsleep = false;
-        bar.setVisibility(on ? View.GONE : View.VISIBLE);
-        bar2.setVisibility(on || bar2.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+        applyView();
         showClamp();
         if (on) main.removeCallbacks(sleepBar);
         else wakeBar();
@@ -3450,12 +3496,16 @@ public class MainActivity extends Activity {
         };
     }
 
-    /** The bar's buttons at their usual size (20 dp text) when they fit; else a little smaller, all alike, so the last
-     *  one (Full screen) is never cut off on a narrower screen or with a longer label ("Mellotron: strings"). */
-    private float barScale = 1f;
+    /** The bar's buttons at their usual size (20 dp text) when they fit; else a little smaller, all alike, so nothing is
+     *  ever cut off on a narrower screen or with a longer label ("Sound: strings"). */
+    private float barScale = -1f;
+    /** How the cards were last placed ("wide" / "narrow"): they move only when that changes (the remote's focus stays). */
+    private String placed = "";
 
     /** The labels a button can show (its widest sets its width, so a label changing never moves the bar). */
     private final java.util.Map<Button, String[]> labelsOf = new java.util.HashMap<>();
+    /** The bar's switches and whether each is on (lit teal with a green light). */
+    private final java.util.Map<Button, Boolean> switches = new java.util.HashMap<>();
 
     private String[] labels(Button b) {
         if (b == mellotronButton) {
@@ -3471,6 +3521,7 @@ public class MainActivity extends Activity {
             return l;
         }
         if (b == clampButton) return new String[] {trf("Volume clamping: {}", "95%")};
+        if (b == languageButton) return new String[] {languageName()};
         String[] l = labelsOf.get(b);
         if (l == null) return new String[] {b.getText().toString()};
         String[] t = new String[l.length];                   // (kept in English: the words in the language in use)
@@ -3478,93 +3529,217 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    /** One row at a readable size (scale 0.75 or more), else the last buttons on a second row. */
-    private static final float READABLE = 0.75f;
-
-    private float needOf(Button b, android.graphics.Paint paint) {
-        float w = 0;
-        for (String l : labels(b)) w = Math.max(w, paint.measureText(l));
-        return w * 1.08f + dp(4) + dp(18) * 2 + dp(6) * 2;
+    private Cards.Card[] cards() {
+        return new Cards.Card[] {cardScreen, cardSound, cardFm1, cardHelp};
     }
 
-    private void fitBar() {
-        int avail = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight() - (lights != null && lights.getVisibility() == View.VISIBLE ? lights.getWidth() : 0);
-        if (avail <= 0) return;
-        {
-            android.graphics.Paint paint = new android.graphics.Paint(mellotronButton.getPaint());
-            paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics()));
-            float fixed = 0;                                    // what stays on the first row
-            for (int i = 0; i < bar.getChildCount(); i++) {
-                View c = bar.getChildAt(i);
-                if (c instanceof Button && c.getVisibility() == View.VISIBLE && !movable.contains(c)) fixed += needOf((Button) c, paint);
-            }
-            int keep = 0;                                       // how many movable buttons still fit beside them
-            float need = fixed;
-            for (Button b : movable) {
-                if (b.getVisibility() != View.VISIBLE) { keep++; continue; }
-                if (false && (need + needOf(b, paint)) * READABLE > avail) break;   // (one row always: a second row took the screen's room)
-                need += needOf(b, paint);
-                keep++;
-            }
-            boolean changed = false;
-            for (int i = 0; i < movable.size(); i++) {
-                Button b = movable.get(i);
-                LinearLayout want = i < keep ? bar : bar2;
-                if (b.getParent() != want) {
-                    ((ViewGroup) b.getParent()).removeView(b);
-                    want.addView(b);                            // (in order: the first row's end, the second row's end)
-                    changed = true;
-                }
-            }
-            if (changed) {
-                bar2.setVisibility(bar2.getChildCount() > 0 && bar.getVisibility() == View.VISIBLE && !full ? View.VISIBLE : View.GONE);
-                for (int i = 0; i < bar2.getChildCount(); i++) {   // the second row's buttons at full size
-                    Button b = (Button) bar2.getChildAt(i);
-                    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
-                    lp.width = Math.round(needOf(b, paint) - dp(6) * 2);
-                    lp.setMargins(dp(6), dp(4), dp(6), dp(4));
-                    b.setLayoutParams(lp);
-                    b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
-                }
+    /** A bar button in the new look: gray, light-gray words, lit yellow when pressed (a switch keeps its own look). */
+    private void newLook(Button b) {
+        b.setMinHeight(dp(40));
+        b.setMinimumHeight(dp(40));
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        b.setLayoutParams(new ViewGroup.MarginLayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Boolean on = switches.get(b);
+        if (on != null) {
+            switches.remove(b);
+            setSwitch(b, on);
+            return;
+        }
+        b.setBackground(Cards.pill(dp(1)));
+        b.setTextColor(Cards.ink(Cards.PILL_INK, Cards.DARK_INK));
+    }
+
+    /** A switch you can see: on, lit teal with a small green light; off, dark (the light's room kept: same size). */
+    private void setSwitch(Button b, boolean on) {
+        if (b == null) return;
+        Boolean was = switches.put(b, on);
+        if (was != null && was == on) return;
+        b.setBackground(Cards.switchLook(dp(1), on));
+        b.setTextColor(Cards.ink(on ? Color.WHITE : Cards.PILL_INK, on ? Color.WHITE : Cards.PILL_INK));
+        b.setCompoundDrawables(Cards.light(dp(1), on), null, null, null);
+        b.setCompoundDrawablePadding(dp(5));
+        b.setAlpha(1f);
+    }
+
+    /** A button's width at scale s: its widest label, its padding, a switch's light. */
+    private int widthAt(Button b, android.graphics.Paint paint, float s) {
+        float w = 0;
+        for (String l : labels(b)) w = Math.max(w, paint.measureText(l));
+        w = w * 1.08f + dp(4);                              // slack: exactly the text's width cut its last letters ("Mirr…")
+        return Math.round((w + dp(18) * 2) * s) + (switches.containsKey(b) ? dp(12) + dp(5) : 0);
+    }
+
+    private int marginAt(float s) {
+        return Math.max(dp(2), Math.round(dp(4) * s));
+    }
+
+    /** A card's width with every shown button on one line, at scale s. */
+    private float needOf(Cards.Card k, android.graphics.Paint paint, float s) {
+        return needOf(k, paint, s, true);
+    }
+
+    /** (withTitle false: as if what the FM-1 runs weren't shown.) */
+    private float needOf(Cards.Card k, android.graphics.Paint paint, float s, boolean withTitle) {
+        float need = k.getPaddingLeft() + k.getPaddingRight();
+        for (int i = 0; i < k.flow.getChildCount(); i++) {
+            View c = k.flow.getChildAt(i);
+            if (c == title ? !withTitle : c.getVisibility() == View.GONE) continue;
+            if (c instanceof Button) need += widthAt((Button) c, paint, s) + 2 * marginAt(s);
+            else {
+                c.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) c.getLayoutParams();
+                need += c.getMeasuredWidth() + lp.leftMargin + lp.rightMargin;
             }
         }
+        k.name.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        return Math.max(need, k.name.getMeasuredWidth() + k.getPaddingLeft() + k.getPaddingRight());
+    }
+
+    /** A card's height, its buttons wrapped into `inner` wide, at scale s. */
+    private int heightOf(Cards.Card k, android.graphics.Paint paint, float s, float inner) {
+        float x = 0;
+        int lines = 0;
+        for (int i = 0; i < k.flow.getChildCount(); i++) {
+            View c = k.flow.getChildAt(i);
+            if (c.getVisibility() == View.GONE) continue;
+            float w = c instanceof Button ? widthAt((Button) c, paint, s) + 2 * marginAt(s) : c.getMeasuredWidth();
+            if (lines == 0) lines = 1;
+            if (x > 0 && x + w > inner) {
+                lines++;
+                x = 0;
+            }
+            x += w;
+        }
+        return k.getPaddingTop() + k.getPaddingBottom() + k.name.getMeasuredHeight() + k.name.getPaddingBottom() + lines * (dp(40) + 2 * dp(2));
+    }
+
+    /**
+     * The cards, as on the desktop: four across when the window is wide (landscape: one line each, each as wide as its
+     * buttons need, so the bar is no taller than the old one-row bar and the FM-1's screen keeps its size); two rows of
+     * two when narrow (portrait: the buttons wrap, as big as they can be while the FM-1's screen still has the whole
+     * width). Smaller, all alike, until everything fits; nothing is cut off.
+     */
+    private void fitBar() {
+        View root = (View) bar.getParent();
+        if (root == null || cardScreen == null) return;
+        int W = root.getWidth() - root.getPaddingLeft() - root.getPaddingRight(), H = root.getHeight() - root.getPaddingTop() - root.getPaddingBottom();
+        int avail = W - bar.getPaddingLeft() - bar.getPaddingRight();
+        if (avail <= 0 || H <= 0) return;
+        boolean wide = W > H;
+        int gap = dp(8);
         android.graphics.Paint paint = new android.graphics.Paint(mellotronButton.getPaint());
         paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics()));
-        java.util.List<Button> bs = new java.util.ArrayList<>();
-        java.util.List<Float> widest = new java.util.ArrayList<>();
-        float need = 0;
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            View c = bar.getChildAt(i);
-            if (!(c instanceof Button) || c.getVisibility() != View.VISIBLE) continue;
-            Button b = (Button) c;
-            float w = 0;
-            for (String l : labels(b)) w = Math.max(w, paint.measureText(l));
-            w = w * 1.08f + dp(4);                              // slack: exactly the text's width cut its last letters ("Mirr…")
-            bs.add(b);
-            widest.add(w);
-            need += w + dp(18) * 2 + dp(6) * 2;
+        Cards.Card[] ks = cards();
+        if (title.getMaxWidth() != dp(wide ? 190 : 260)) title.setMaxWidth(dp(wide ? 190 : 260));
+        float s = 1f;
+        if (wide) {
+            boolean withTitle = true;
+            for (int pass = 0; pass < 2; pass++) {
+                withTitle = pass == 0;
+                for (s = 1f; s > 0.3f; s -= 0.02f) {
+                    float need = gap * (ks.length - 1);
+                    for (Cards.Card k : ks) need += needOf(k, paint, s, withTitle);
+                    if (need <= avail) break;
+                }
+                // what the FM-1 runs: only while it leaves the buttons readable (squeezed, they were too small)
+                if (s >= 0.7f) break;
+            }
+            int tv = withTitle ? View.VISIBLE : View.GONE;
+            if (title.getVisibility() != tv) title.setVisibility(tv);
+        } else {
+            if (title.getVisibility() != View.VISIBLE) title.setVisibility(View.VISIBLE);
+            int others = 0;
+            for (View v : new View[] {unitsScroll, panelView, staleBox})
+                if (v != null && v.getVisibility() == View.VISIBLE) others += v.getHeight();
+            int budget = H - W - others;                        // the bar's room while the screen keeps the whole width
+            float inner = (avail - gap) / 2f;
+            for (s = 1f; s > 0.6f; s -= 0.05f) {
+                int h = bar.getPaddingTop() + bar.getPaddingBottom();
+                for (int r = 0; r < 2; r++) {
+                    int rowH = 0;
+                    for (int j = 0; j < 2; j++) {
+                        Cards.Card k = ks[r * 2 + j];
+                        needOf(k, paint, s);                    // (measures its words)
+                        rowH = Math.max(rowH, heightOf(k, paint, s, inner - k.getPaddingLeft() - k.getPaddingRight()));
+                    }
+                    h += rowH + 2 * dp(2);
+                }
+                if (h <= budget) break;
+            }
         }
-        float sc = need <= avail ? 1f : Math.max(0.3f, avail / need * 0.97f);   // smaller until everything fits: nothing cut off
-        // the title only when it fits whole in what's left (squeezed, it was "F…")
-        float left = avail - need * Math.min(1f, sc), titleW = title.getPaint().measureText(title.getText().toString()) + dp(8);
-        int tv = left >= titleW ? View.VISIBLE : View.GONE;
-        if (title.getVisibility() != tv) title.setVisibility(tv);
-        boolean same = Math.abs(sc - barScale) < 0.01f;
-        barScale = sc;
-        for (int i = 0; i < bs.size(); i++) {
-            Button b = bs.get(i);
-            int width = Math.round((widest.get(i) + dp(18) * 2) * sc);
-            if (same && b.getWidth() == width) continue;
-            b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20 * sc);
-            b.setPadding(Math.round(dp(18) * sc), dp(10), Math.round(dp(18) * sc), dp(10));
-            b.setSingleLine(true);
-            b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
-            lp.width = width;
-            int m = Math.round(dp(6) * sc);
-            lp.setMargins(m, dp(6), m, dp(6));
-            b.setLayoutParams(lp);
+        s = Math.max(s, 0.3f);
+        String how = wide ? "wide" : "narrow";
+        if (!how.equals(placed)) {                              // the cards to their rows
+            placed = how;
+            for (LinearLayout row : barRows) row.removeAllViews();
+            for (int i = 0; i < ks.length; i++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+                lp.setMargins(i % (wide ? 4 : 2) == 0 ? 0 : gap / 2, dp(2), i % (wide ? 4 : 2) == (wide ? 3 : 1) ? 0 : gap / 2, dp(2));
+                barRows[wide ? 0 : i / 2].addView(ks[i], lp);
+            }
+            barRows[1].setVisibility(wide ? View.GONE : View.VISIBLE);
         }
+        for (Cards.Card k : ks) {                               // wide: each card as wide as its buttons need (the rest shared)
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) k.getLayoutParams();
+            float weight = wide ? needOf(k, paint, s, title.getVisibility() == View.VISIBLE) : 1f;
+            if (Math.abs(lp.weight - weight) > 0.5f) {
+                lp.weight = weight;
+                k.setLayoutParams(lp);
+            }
+        }
+        boolean same = Math.abs(s - barScale) < 0.005f;
+        barScale = s;
+        for (Cards.Card k : ks)
+            for (int i = 0; i < k.flow.getChildCount(); i++) {
+                if (!(k.flow.getChildAt(i) instanceof Button)) continue;
+                Button b = (Button) k.flow.getChildAt(i);
+                int width = widthAt(b, paint, s), m = marginAt(s);
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) b.getLayoutParams();
+                if (same && lp.width == width) continue;
+                b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20 * s);
+                b.setPadding(Math.round(dp(18) * s), dp(6), Math.round(dp(18) * s), dp(6));
+                if (lp.width != width || lp.leftMargin != m) {
+                    lp.width = width;
+                    lp.setMargins(m, dp(2), m, dp(2));
+                    b.setLayoutParams(lp);
+                }
+            }
+    }
+
+    /** What shows: the whole app, or (the figure button) the FM-1's screen alone; full screen hides the bar too. Help
+     *  on show (no FM-1 yet, an install) always has the bar: its Wi-Fi and other ways in are there. */
+    private void applyView() {
+        boolean help = panelScroll != null && panelScroll.getVisibility() == View.VISIBLE;
+        boolean alone = simple && !help;
+        int want = full || alone ? View.GONE : barAsleep ? View.INVISIBLE : View.VISIBLE;
+        if (bar.getVisibility() != want) bar.setVisibility(want);
+        if (figure != null) {
+            int f = full || help ? View.GONE : View.VISIBLE;   // (always there otherwise: the simple view never leaves you without the bar)
+            if (figure.getVisibility() != f) figure.setVisibility(f);
+            figure.setContentDescription(tr(simple ? "Simple view: the FM-1's screen alone" : "Full view: the whole app"));
+        }
+        if (unitsScroll != null) unitsScroll.setVisibility(alone ? View.GONE : View.VISIBLE);
+        if (panelView != null) showPanel();
+        if (controlsView != null) showControls();
+        if (screen != null) screen.invalidate();
+    }
+
+    /** The figure button: the FM-1's screen alone, as big as it goes (simple), or the whole app. Remembered. */
+    private void setSimple(boolean on) {
+        simple = on;
+        prefs.edit().putBoolean("simpleView", on).apply();
+        figure.setSimple(on, true);
+        for (Extra x : extras) x.changed = true;         // (several FM-1s: their screens in a grid)
+        applyView();
+        if (!on) bar.post(this::fitBar);
+    }
+
+    /** The simple view right now (not while help is on show). */
+    private boolean simpleNow() {
+        return simple && (panelScroll == null || panelScroll.getVisibility() != View.VISIBLE);
     }
 
     /** Every button's look: rounded yellow, black bold text; pressed a deeper yellow; with the remote's focus on it (a
@@ -3666,7 +3841,7 @@ public class MainActivity extends Activity {
     private final class ScreenView extends View {
         private final Bitmap bitmap = Bitmap.createBitmap(Codec.SIZE, Codec.SIZE, Bitmap.Config.ARGB_8888);
         private final int[] argb = new int[Codec.SIZE * Codec.SIZE];
-        private final Paint paint = new Paint(), hint = new Paint();
+        private final Paint paint = new Paint(), hint = new Paint(), frame = new Paint(Paint.ANTI_ALIAS_FLAG), black = new Paint();
         private final Rect src = new Rect(0, 0, Codec.SIZE, Codec.SIZE), dst = new Rect();
         private final int smoothSize = Codec.SIZE * Codec.SMOOTH_SCALE;
         private final Bitmap smooth = Bitmap.createBitmap(smoothSize, smoothSize, Bitmap.Config.ARGB_8888);
@@ -3695,6 +3870,7 @@ public class MainActivity extends Activity {
             super(c);
             paint.setFilterBitmap(false);
             paint.setAntiAlias(false);
+            black.setColor(Color.BLACK);
         }
 
         private void smoothLater(int[] picture) {
@@ -3843,6 +4019,13 @@ public class MainActivity extends Activity {
             if (!(smoothOn && smoothReady) && whole >= Codec.SIZE && whole >= side * 0.85f) side = whole;
             int x = (getWidth() - side) / 2, y = (getHeight() - side) / 2;
             dst.set(x, y, x + side, y + side);
+            if (!simpleNow()) {   // as on the wooden Big Screen: the sides dark gray, the FM-1's screen in a thin gray frame
+                canvas.drawColor(Cards.SIDES);
+                frame.setColor(Cards.FRAME);
+                float e = dp(5);
+                canvas.drawRoundRect(dst.left - e, dst.top - e, dst.right + e, dst.bottom + e, dp(4), dp(4), frame);
+                canvas.drawRect(dst, black);
+            }
             boolean sm = smoothOn && smoothReady;
             paint.setFilterBitmap(sm);   // (behind: the plain picture, softened by the GPU, at the same size: no lag, no jump)
             boolean now = sm && smoothFresh;

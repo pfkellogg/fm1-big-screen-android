@@ -318,5 +318,11 @@ final class I18nFr {
         "PLAY: start or stop", "PLAY : lancer ou arrêter",
         "REC: record", "REC : enregistrer",
                 "Tap the screen (or go Back) to bring the buttons back", "Touche l'écran (ou fais Retour) pour faire revenir les boutons",
+        // the new look (1.7.0): the bar's four cards and the figure button
+        "Screen", "Écran",
+        "FM-1", "FM-1",
+        "Language and help", "Langue et aide",
+        "Simple view: the FM-1's screen alone", "Vue simple : l'écran du FM-1 seul",
+        "Full view: the whole app", "Vue complète : toute l'appli",
 };
 }

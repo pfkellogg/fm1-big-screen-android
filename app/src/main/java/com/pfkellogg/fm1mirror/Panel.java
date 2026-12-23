@@ -675,20 +675,9 @@ final class Panel {
                 paint.setTextAlign(Paint.Align.CENTER);
                 for (int i = 0; i < 8; i++) {
                     float[] ce = knobCentre(i);
+                    Panel.drawKnob(c, paint, ce[0], ce[1], rr, angle[i], dp);
                     paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(0xff343434);
-                    c.drawCircle(ce[0], ce[1], rr, paint);
-                    paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(2 * dp);
-                    paint.setColor(0xff6e6e6e);
-                    c.drawCircle(ce[0], ce[1], rr, paint);
-                    double t = Math.toRadians(angle[i] - 90);
-                    paint.setStrokeWidth(Math.max(3 * dp, rr * 0.12f));
-                    paint.setColor(0xffffc85a);
-                    c.drawLine(ce[0] + (float) Math.cos(t) * rr * 0.25f, ce[1] + (float) Math.sin(t) * rr * 0.25f,
-                            ce[0] + (float) Math.cos(t) * rr * 0.9f, ce[1] + (float) Math.sin(t) * rr * 0.9f, paint);
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(0xffc8c8c8);
+                    paint.setColor(0xffc9ced9);
                     paint.setTextSize(11 * dp);
                     c.drawText(NAMES[i], ce[0], ce[1] + rr + 13 * dp, paint);
                     if (isFocused() && i == knobSel) {     // the remote's knob
@@ -701,5 +690,31 @@ final class Panel {
                 }
             }
         }
+    }
+
+    /** A knob as on the wooden Big Screen (the desktop's 1.4.0): dark, lit from the upper left, a round gold pointer
+     *  (deg: 0 straight up, clockwise). Also ControlsView's dials. */
+    static void drawKnob(Canvas c, Paint paint, float cx, float cy, float r, float deg, float dp) {
+        paint.setStyle(Paint.Style.FILL);
+        int[] hi = {0x5a, 0x5c, 0x62}, lo = {0x16, 0x17, 0x1a};
+        int steps = 14;
+        for (int j = 0; j < steps; j++) {
+            float t = j / (float) (steps - 1);   // 0 = the rim (dark) .. 1 = the light spot
+            paint.setColor(0xff000000 | (mix(lo[0], hi[0], t) << 16) | (mix(lo[1], hi[1], t) << 8) | mix(lo[2], hi[2], t));
+            c.drawCircle(cx - 0.3f * r * t * 0.9f, cy - 0.4f * r * t * 0.9f, r * (1 - t * 0.88f), paint);
+        }
+        double a = Math.toRadians(deg - 90);
+        float ux = (float) Math.cos(a), uy = (float) Math.sin(a), w = Math.max(3 * dp, r * 0.175f);
+        paint.setColor(0xfff5b83d);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(w);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        c.drawLine(cx + ux * r * 0.35f, cy + uy * r * 0.35f, cx + ux * r * 0.85f, cy + uy * r * 0.85f, paint);
+        paint.setStrokeCap(Paint.Cap.BUTT);
+        paint.setStyle(Paint.Style.FILL);
+    }
+
+    private static int mix(int a, int b, float t) {
+        return (int) (a + (b - a) * t);
     }
 }
