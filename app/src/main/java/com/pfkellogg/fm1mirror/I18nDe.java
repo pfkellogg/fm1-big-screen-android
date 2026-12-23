@@ -322,6 +322,8 @@ final class I18nDe {
         "Screen", "Bildschirm",
         "FM-1", "FM-1",
         "Language and help", "Sprache und Hilfe",
+        "More\u2026", "Mehr\u2026",
+        "More buttons", "Weitere Tasten",
         "Simple view: the FM-1's screen alone", "Einfache Ansicht: nur der Bildschirm des FM-1",
         "Full view: the whole app", "Volle Ansicht: die ganze App",
 };

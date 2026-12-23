@@ -253,7 +253,7 @@ public class MainActivity extends Activity {
             Fm1Wifi.join(this, prefs.getString("wifiName", ""), prefs.getString("wifiPassword", ""));
         btButton = button("BT", v -> manageBle());
         btButton.setVisibility(View.GONE);
-        cardFm1.flow.addView(btButton);
+        moreItems.add(btButton);
         wifiButton = button("Wi-Fi", v -> {
             Fm1Port l = link;
             if (l != null && l.wifi != null && Fm1Wifi.pairAsk) { // (the code box again, after Not now)
@@ -271,17 +271,17 @@ public class MainActivity extends Activity {
         smoothOn = true;                                  // always on at start (the button turns it off until the app closes)
         keysButton = button("MIDI", v -> chooseMidi());
         labelsOf.put(keysButton, new String[] {"MIDI: Keystation 49"}); // (a longer name is cut short)
-        cardHelp.flow.addView(keysButton);
+        moreItems.add(keysButton);
         mirrorButton = button("", v -> setMirror(!mirrorOn));
         labelsOf.put(mirrorButton, new String[] {"Mirror"});
-        cardScreen.flow.addView(mirrorButton);
+        moreItems.add(mirrorButton);
         smoothButton = button("", v -> toggleSmooth());
         labelsOf.put(smoothButton, new String[] {"Smooth"});
-        cardScreen.flow.addView(smoothButton);
+        moreItems.add(smoothButton);
         speakButton = button(tr("Speak"), v -> toggleSpeak()); // reads the FM-1's screen out loud (V; R: all of it again)
         speakButton.setContentDescription(tr("Speak the screen"));
         setSwitch(speakButton, false);
-        cardHelp.flow.addView(speakButton);
+        moreItems.add(speakButton);
         speakScreen = new Speak(speakButton, new Speak.Screen() {
             @Override
             public int[] pixels() {
@@ -305,7 +305,7 @@ public class MainActivity extends Activity {
         labelsOf.put(voiceButton, new String[] {"Voice"});
         setSwitch(voiceButton, shSpeak);
         voiceButton.setVisibility(View.GONE);                   // shown only while a ShuttleXpress is plugged in
-        cardHelp.flow.addView(voiceButton);
+        moreItems.add(voiceButton);
         mellotronButton = button("", v -> soundMenu());          // one Sound menu (as the desktop's, 1.3.26)
         mellotronButton.setOnLongClickListener(v -> {
             soundMenu();
@@ -315,7 +315,7 @@ public class MainActivity extends Activity {
         cardSound.flow.addView(mellotronButton);
         birdsButton = button(tr("Upload bird song"), v -> { if (Birds.packInstalled(this)) pickBird(); else downloadBirds(); });   // BIG SCREEN BIRDS OF THE WORLD: the bird pack, then YOUR BIRD
         birdsButton.setVisibility(View.GONE);
-        cardFm1.flow.addView(birdsButton);
+        moreItems.add(birdsButton);
         // Two lights, stacked: what you hear. Lit (green) = you hear it; tap one to switch it (remembered).
         fm1WithMellotron = prefs.getBoolean("fm1WithMellotron", true);
         lights = new LinearLayout(this);
@@ -374,7 +374,7 @@ public class MainActivity extends Activity {
         clampButton = button(trf("Volume clamping: {}", VolClamp.name(VolClamp.OFF)), v -> chooseClamp());   // only with a firmware that has it
         labelsOf.put(clampButton, new String[] {"Volume clamping: 95%"});
         clampButton.setVisibility(View.GONE);
-        cardFm1.flow.addView(clampButton);
+        moreItems.add(clampButton);
         spyglassButton = button(tr("Spyglass"), v -> setGlass(glass == null));
         setSwitch(spyglassButton, false);
         cardScreen.flow.addView(spyglassButton);
@@ -391,15 +391,33 @@ public class MainActivity extends Activity {
                         android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK, tr("Screen colors and language")));
             }
         });
-        cardScreen.flow.addView(lookButton);
+        moreItems.add(lookButton);
         fullButton = button(tr("Full screen"), v -> setFull(true));
         cardScreen.flow.addView(fullButton);
         // the app's language: first in its card, in gold, where it's easy to find (as the desktop's)
         languageButton = button(languageName(), v -> languageMenu());
         languageButton.setContentDescription(tr("Language"));
         cardHelp.flow.addView(languageButton, 0);
+        // fewer, bigger buttons on the bar (the user's eyes); the rest behind More…, last in Language and help
+        moreButton = button(tr("More\u2026"), v -> showMore());
+        moreButton.setContentDescription(tr("More buttons"));
+        cardHelp.flow.addView(moreButton);
         for (Cards.Card k : cards()) for (int i = 0; i < k.flow.getChildCount(); i++)
             if (k.flow.getChildAt(i) instanceof Button) newLook((Button) k.flow.getChildAt(i));
+        moreList = new LinearLayout(this);
+        moreList.setOrientation(LinearLayout.VERTICAL);
+        moreList.setPadding(dp(16), dp(16), dp(16), dp(16));
+        moreList.setBackgroundColor(Cards.LID_BG);
+        for (Button b : moreItems) {
+            newLook(b);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24);
+            b.setMinHeight(dp(60));
+            b.setMinimumHeight(dp(60));
+            b.setPadding(dp(20), dp(8), dp(20), dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, dp(6), 0, dp(6));
+            moreList.addView(b, lp);
+        }
         languageButton.setTextColor(Cards.ink(Cards.PILL_ON, Cards.DARK_INK));
         staleButton.setBackground(buttonLook(0xffffd21f, 0xffb89600));   // (the way to Knobs and Lights: yellow, as the desktop's)
         staleButton.setTextColor(Color.BLACK);
@@ -3527,6 +3545,27 @@ public class MainActivity extends Activity {
         String[] t = new String[l.length];                   // (kept in English: the words in the language in use)
         for (int i = 0; i < l.length; i++) t[i] = tr(l[i]);
         return t;
+    }
+
+    private final java.util.List<Button> moreItems = new java.util.ArrayList<>();
+    private Button moreButton;
+    private LinearLayout moreList;
+    private android.app.Dialog moreDialog;
+
+    /** More…: the buttons that aren't on the bar, big, one under the other (the remote's D-pad goes down the list). */
+    private void showMore() {
+        if (moreDialog == null) {
+            ScrollView sc = new ScrollView(this);
+            sc.addView(moreList);
+            moreDialog = new android.app.Dialog(this);
+            moreDialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+            moreDialog.setContentView(sc);
+            moreDialog.setCanceledOnTouchOutside(true);
+        }
+        moreDialog.show();
+        android.view.Window w = moreDialog.getWindow();
+        if (w != null) w.setLayout(Math.min(dp(520), getResources().getDisplayMetrics().widthPixels * 9 / 10), ViewGroup.LayoutParams.WRAP_CONTENT);
+        for (Button b : moreItems) if (b.getVisibility() == View.VISIBLE) { b.requestFocus(); break; }
     }
 
     private Cards.Card[] cards() {
