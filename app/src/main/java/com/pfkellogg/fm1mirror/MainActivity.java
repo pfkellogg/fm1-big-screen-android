@@ -3798,6 +3798,7 @@ public class MainActivity extends Activity {
         prefs.edit().putBoolean("simpleView", on).apply();
         figure.setSimple(on, true);
         for (Extra x : extras) x.changed = true;         // (several FM-1s: their screens in a grid)
+        glassAside = false;                               // (the screen's size changed: the spyglass off it again)
         applyView();
         if (!on) bar.post(this::fitBar);
     }
