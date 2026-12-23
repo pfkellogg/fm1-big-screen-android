@@ -35,6 +35,7 @@ final class Keys implements Closeable {
     /** Devices that can play the FM-1: everything that sends MIDI except the FM-1 (`fm1`) itself. */
     static List<MidiDeviceInfo> sources(MidiManager mm, MidiDeviceInfo fm1) {
         List<MidiDeviceInfo> found = new ArrayList<>();
+        if (mm == null) return found;                     // (no MIDI service, e.g. an onn Google TV box: straight USB instead)
         for (MidiDeviceInfo i : mm.getDevices()) {
             if (i.getOutputPortCount() == 0 || (fm1 != null && i.getId() == fm1.getId())) continue;
             String n = Fm1Port.name(i).toLowerCase();

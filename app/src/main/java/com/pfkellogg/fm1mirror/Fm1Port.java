@@ -99,6 +99,7 @@ final class Fm1Port implements Closeable {
     /** Devices that may be the FM-1 (or, with `updater`, its updater while it's working). */
     static List<MidiDeviceInfo> candidates(MidiManager mm, boolean updater) {
         List<MidiDeviceInfo> found = new ArrayList<>();
+        if (mm == null) return found;                     // (no MIDI service, e.g. an onn Google TV box: straight USB instead)
         for (MidiDeviceInfo i : mm.getDevices()) {
             String n = name(i);
             if (i.getInputPortCount() > 0 && i.getOutputPortCount() > 0 && Codec.isFm1(n) && (updater || !Codec.isUpdaterName(n)))
