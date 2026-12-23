@@ -23,6 +23,16 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.0: a new look, as on the wooden Big Screen
+
+- **Four groups:** the buttons at the bottom are sorted into Screen, Sound, FM-1, and Language and help, each with its name in gold.
+- **Fewer, bigger buttons:** the ones you use most are on the bar, about 70% bigger; the rest (MIDI, Mirror, Smooth, Color, Speak, Bluetooth, Volume clamping and more) open, big, from **More…**.
+- **Switches you can see:** a switch that's on is lit teal with a small green light.
+- **Real-looking controls:** dark knobs with gold pointers, faders like a MiniLab's, buttons that light up yellow.
+- **The figure button** (top right): just the FM-1's screen, as big as it goes, or the whole app. With several FM-1s, all their screens in a grid.
+- **The spyglass** no longer covers the FM-1's screen: it starts in the empty room at its right.
+- The FM-1's screen keeps its size, the TV remote reaches every button, and everything else works as in 1.6.42, with the same settings. Want the old look back? Install [1.6.42](https://github.com/pfkellogg/fm1-big-screen-android/releases/tag/v1.6.42).
+
 ## What's new about it
 
 The FM-1 doesn't normally share its screen with anything. What I added is a small piece of intelligence inside its
