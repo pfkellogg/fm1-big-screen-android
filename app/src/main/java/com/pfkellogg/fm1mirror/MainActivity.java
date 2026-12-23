@@ -1749,9 +1749,12 @@ public class MainActivity extends Activity {
             glass.setFocusable(true); // (a TV: the remote reaches it; OK opens the MIDI connections)
             if (figure != null) figure.bringToFront();   // (the figure button stays in sight)
             showPair();
-            glassAside = false;                                 // (turned on again: off the FM-1's screen again)
+            glassAside = true;                                  // (not before it's placed: then off the FM-1's screen)
             stage.post(() -> {
-                if (glass != null) glass.place(stage.getWidth(), stage.getHeight());
+                if (glass == null) return;
+                glass.place(stage.getWidth(), stage.getHeight());
+                glassAside = false;
+                glassAside();
             });
         } else {
             stage.removeView(glass);
