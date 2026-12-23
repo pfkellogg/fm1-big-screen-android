@@ -23,6 +23,10 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.1
+
+- The spyglass, turned on, goes beside the FM-1's screen (in 1.7.0 it landed over it), and steps aside again when the figure button makes the screen bigger.
+
 ## New in 1.7.0: a new look, as on the wooden Big Screen
 
 - **Four groups:** the buttons at the bottom are sorted into Screen, Sound, FM-1, and Language and help, each with its name in gold.
