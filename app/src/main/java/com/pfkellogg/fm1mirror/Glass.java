@@ -223,6 +223,19 @@ final class Glass extends FrameLayout {
         moveTo(getX(), getY());
     }
 
+    /** Puts it at x, y, px across (kept inside the parent), and remembers that. */
+    void putAt(float x, float y, int px) {
+        View parent = (View) getParent();
+        if (parent == null || parent.getWidth() <= 0) return;
+        resizeTo(px, parent.getWidth(), parent.getHeight());
+        moveTo(x, y);
+        save();
+    }
+
+    int size() {
+        return size;
+    }
+
     /** Keeps it inside the parent. */
     private void moveTo(float x, float y) {
         View parent = (View) getParent();

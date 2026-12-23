@@ -1749,6 +1749,7 @@ public class MainActivity extends Activity {
             glass.setFocusable(true); // (a TV: the remote reaches it; OK opens the MIDI connections)
             if (figure != null) figure.bringToFront();   // (the figure button stays in sight)
             showPair();
+            glassAside = false;                                 // (turned on again: off the FM-1's screen again)
             stage.post(() -> {
                 if (glass != null) glass.place(stage.getWidth(), stage.getHeight());
             });
@@ -3547,6 +3548,28 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    private boolean glassAside;
+
+    /** Once a session, with the FM-1's screen on show: a spyglass over it goes to the empty room at its right (dragged
+     *  back over it afterwards, it stays there). */
+    private void glassAside() {
+        if (glassAside || glass == null || screen == null) return;
+        int W = stage.getWidth(), H = stage.getHeight();
+        int side = Math.min(screen.getWidth(), screen.getHeight());
+        if (W <= 0 || side <= 0) return;
+        glassAside = true;
+        float sl = screen.getLeft() + (screen.getWidth() - side) / 2f, sr = sl + side, st = screen.getTop() + (screen.getHeight() - side) / 2f, sb = st + side;
+        int g = glass.size();
+        float gx = glass.getX(), gy = glass.getY();
+        float ox = Math.max(0, Math.min(gx + g, sr) - Math.max(gx, sl)), oy = Math.max(0, Math.min(gy + g, sb) - Math.max(gy, st));
+        if (ox * oy < 0.25f * g * g) return;                    // (mostly off the screen already: where you put it)
+        int m = dp(8), room = Math.round(W - sr) - 2 * m;
+        if (room < dp(120)) return;                             // (no room at the right: leave it)
+        int px = Math.min(Math.min(g, room), H - 2 * m);
+        int top = figure != null && figure.getVisibility() == View.VISIBLE ? figure.getBottom() + m : m;
+        glass.putAt(sr + m + (room - px) / 2f, Math.max(top, (H - px) / 2f), px);
+    }
+
     private final java.util.List<Button> moreItems = new java.util.ArrayList<>();
     private Button moreButton;
     private LinearLayout moreList;
@@ -4069,6 +4092,7 @@ public class MainActivity extends Activity {
             paint.setFilterBitmap(sm);   // (behind: the plain picture, softened by the GPU, at the same size: no lag, no jump)
             boolean now = sm && smoothFresh;
             canvas.drawBitmap(now ? smooth : bitmap, now ? smoothSrc : src, dst, paint);
+            if (!glassAside) post(MainActivity.this::glassAside);
             if (testGrid)
                 android.util.Log.i("SmoothTest", (now ? "smooth" : "plain") + " age=" + (android.os.SystemClock.uptimeMillis()
                         - (now ? smoothShownAt : testFrameAt)) + " nsPerPx=" + (int) smoothNsPerPixel);
