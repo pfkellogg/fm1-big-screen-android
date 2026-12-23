@@ -23,6 +23,10 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.2
+
+- No more crash on TV boxes without Android's MIDI service, such as the onn Google TV box: it uses straight USB there again (1.6.42 to 1.7.1 closed at start on them).
+
 ## New in 1.7.1
 
 - The spyglass, turned on, goes beside the FM-1's screen (in 1.7.0 it landed over it), and steps aside again when the figure button makes the screen bigger.
