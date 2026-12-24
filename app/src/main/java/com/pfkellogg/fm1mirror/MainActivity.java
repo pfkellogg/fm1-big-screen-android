@@ -865,6 +865,13 @@ public class MainActivity extends Activity {
                 l = null;
                 dropBle();
             }
+            // Plugged in while on Wi-Fi (Wi-Fi was picked before the cable showed up): USB always wins, so move over.
+            if (l != null && l.wifi != null && now - lookedAt >= 2000 && usbFm1()) {
+                lookedAt = now - 2000; // (open the cable on this same pass)
+                link = null;
+                l.close();
+                l = null;
+            }
             // Not plugged in: open the FM-1 found over Bluetooth before (every 10 s while it isn't there).
             if (mm != null && l == null && !bleOff && !installing() && ble == null && !bleOpening && now - bleTriedAt >= 10000 && !usbFm1()) {
                 bleTriedAt = now;
