@@ -1,5 +1,5 @@
 {
- "about": "FM-1 Big Screen's sounds (Android, Mac, Windows, Linux): 31 Mellotron-style sounds and the AIK Grand Piano (from the Salamander Grand Piano by Alexander Holm, CC-BY 3.0), 35 strips each, G2-F5 (043.flac-077.flac), made from scratch by tools/make_mellotron_*.py (the Taj Mahal Flute by tools/make_taj_mellotron.py), free to use in your own music; 'all' is everything in one download (and Rich = GeneralUser GS); 'rich' our copy of GeneralUser GS. Add a sound: zip its strips, put the zip on a release, add it here.",
+ "about": "FM-1 Big Screen's sounds (Android, Mac, Windows, Linux): 31 Mellotron-style sounds, 8 analog-style synth basses (tools/make_mellotron_basses.py) and the AIK Grand Piano (from the Salamander Grand Piano by Alexander Holm, CC-BY 3.0), 35 strips each, G2-F5 (043.flac-077.flac), made from scratch by tools/make_mellotron_*.py (the Taj Mahal Flute by tools/make_taj_mellotron.py), free to use in your own music; 'all' is everything in one download (and Rich = GeneralUser GS); 'rich' our copy of GeneralUser GS. Add a sound: zip its strips, put the zip on a release, add it here.",
  "sounds": [
   {
    "id": "flute",
@@ -257,13 +257,77 @@
    "bytes": 10705106,
    "sha256": "b611f85efb0206afffbdb67411cd162f782a13bdf2ef0b4db2c5e794f4670956",
    "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-6/mellotron-bassoon.zip"
+  },
+  {
+   "id": "modelbass",
+   "name": "Model Bass",
+   "version": 1,
+   "bytes": 3571830,
+   "sha256": "b5f2f9bd3e9ce32a45d404957e225e951711eff4c899a1b4b4e1eabd5f381a8a",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/mellotron-modelbass.zip"
+  },
+  {
+   "id": "funkbass",
+   "name": "Funk Pluck",
+   "version": 1,
+   "bytes": 2792431,
+   "sha256": "a009aed6927cb20bc49e289009e8e1391a9be166d042fe94e3773cc2d05bfe5f",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/mellotron-funkbass.zip"
+  },
+  {
+   "id": "subbass",
+   "name": "Sub Bass",
+   "version": 1,
+   "bytes": 3580234,
+   "sha256": "10bf2b633e739aab338733ebcb934046f8cc8c0c0bec39c7b10a6a8db9882209",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/mellotron-subbass.zip"
+  },
+  {
+   "id": "squelchbass",
+   "name": "Squelch Bass",
+   "version": 1,
+   "bytes": 2873065,
+   "sha256": "a8bce94ca486d88bc8ebcaccd618441d66ef5c180f11ca1637a2f51124ec896d",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/mellotron-squelchbass.zip"
+  },
+  {
+   "id": "growlbass",
+   "name": "Growl Bass",
+   "version": 1,
+   "bytes": 5161332,
+   "sha256": "ed2a8ef4c6136b43bcb4f863e1758b51956fa55691038716d9b4872c7aa4b07c",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/mellotron-growlbass.zip"
+  },
+  {
+   "id": "pulsebass",
+   "name": "Pulse Bass",
+   "version": 1,
+   "bytes": 4266657,
+   "sha256": "4a06cf45368b16826893a5169dbabee23a59fd41ca7774394d2393c7b5b4ee57",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/mellotron-pulsebass.zip"
+  },
+  {
+   "id": "rubberbass",
+   "name": "Rubber Bass",
+   "version": 1,
+   "bytes": 3732597,
+   "sha256": "240c1b92f6cbcf5db519a2462a2cd76c18451aa3c0ae89c6ff5fcb37bc3394cf",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/mellotron-rubberbass.zip"
+  },
+  {
+   "id": "fatbass",
+   "name": "Fat Bass",
+   "version": 1,
+   "bytes": 4662369,
+   "sha256": "146ef1efdf6066657f30d9d679eb85326a5dd3a052a8300bc5215dcb9bc52845",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/mellotron-fatbass.zip"
   }
  ],
  "all": {
   "name": "Everything",
-  "bytes": 332964523,
-  "sha256": "007c277af24af93c1ff75f99a78e619e62cbba665263e3b87e212533780eb308",
-  "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-6/fm1-big-screen-sounds.zip"
+  "bytes": 363626147,
+  "sha256": "313d3937558a4cdf98a99dc3331412d24ed479f707b94d4ed21f1217cb78bd3c",
+  "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/fm1-big-screen-sounds.zip"
  },
  "rich": {
   "url": "https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/download/sounds-4/GeneralUser-GS.sf2",
