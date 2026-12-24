@@ -23,6 +23,12 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.8: SHRUB's lesson macros follow the course
+
+- **SHRUB macros, fixed:** the macros for lessons 1, 3, 11 and 15 now press GLO three times to reach GLOBAL (SHRUB's GLO goes VOICING, MAIN OUT, then GLOBAL: they stopped on MAIN OUT before). Thanks to John Ghadimi for spotting it.
+- **"1. Get SHRUB on your FM-1"** is now the first lesson macro, as in [FM-1 Academy's SHRUB course](https://aikellogg.com/#/shrub-course).
+- The same as the computer version's 1.4.6.
+
 ## New in 1.7.7: six woodwinds and eight synth basses, by name
 
 - **Six woodwinds** (Sound › Get sounds…): Alto Flute, Bass Flute, Contrabass Flute, **Low Flutes** (the three big flutes an octave apart on every key, for deep, dark chords), Cor Anglais and Bassoon. Made from scratch by a program, not one recording. Video: [6 New Woodwinds](https://youtu.be/8VSDkwWfaUw).
