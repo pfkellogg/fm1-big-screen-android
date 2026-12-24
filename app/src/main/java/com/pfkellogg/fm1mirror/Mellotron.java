@@ -386,8 +386,26 @@ final class Mellotron {
     }
 
     /** A sound's name as people read it: "piano" is the AIK Grand Piano, the others "Mellotron flute". */
+    /** Sounds whose names aren't their id with a capital: the sound list's names (sounds/sounds.json). */
+    private static final java.util.Map<String, String> NAMES = new java.util.HashMap<>();
+    static {
+        String[] n = {"piano", "AIK Grand Piano", "altosax", "Alto Sax", "frenchhorn", "French Horn",
+            "tibetanbells", "Tibetan Bells", "trianglebells", "Triangle Bells (FM)", "fmepiano", "FM Electric Piano",
+            "fmtubular", "FM Tubular Bells", "glasschoir", "Glass Choir", "crystalstrings", "Crystal Strings",
+            "glassharmonica", "Glass Harmonica", "tajmahal", "Taj Mahal Flute", "altoflute", "Alto Flute",
+            "bassflute", "Bass Flute", "contrabassflute", "Contrabass Flute", "lowflutes", "Low Flutes",
+            "coranglais", "Cor Anglais", "modelbass", "Model Bass", "funkbass", "Funk Pluck", "subbass", "Sub Bass",
+            "squelchbass", "Squelch Bass", "growlbass", "Growl Bass", "pulsebass", "Pulse Bass",
+            "rubberbass", "Rubber Bass", "fatbass", "Fat Bass"};
+        for (int i = 0; i < n.length; i += 2) NAMES.put(n[i], n[i + 1]);
+    }
+
+    /** A sound's name in the Sound menu: "Mellotron Flute", "Mellotron Shakuhachi"; a synth bass and the AIK Grand
+     *  Piano by their own names ("Model Bass"), as they aren't tape sounds. */
     static String nameOf(String id) {
-        return "piano".equals(id) ? "AIK Grand Piano" : "Mellotron " + id;
+        String name = NAMES.get(id);
+        if (name == null) name = id.isEmpty() ? id : Character.toUpperCase(id.charAt(0)) + id.substring(1);
+        return ("piano".equals(id) || id.endsWith("bass")) ? name : "Mellotron " + name;
     }
 
     /** For the spyglass: the name, and the AIK Grand Piano's flavor ("AIK Grand Piano · Rick's flavor"). */
