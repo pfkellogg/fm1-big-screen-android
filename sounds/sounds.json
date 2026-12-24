@@ -1,5 +1,5 @@
 {
- "about": "FM-1 Big Screen's sounds (Android, Mac, Windows, Linux): 24 Mellotron-style sounds and the AIK Grand Piano (from the Salamander Grand Piano by Alexander Holm, CC-BY 3.0), 35 strips each, G2-F5 (043.flac-077.flac), made from scratch by tools/make_mellotron_*.py, free to use in your own music; 'all' is everything in one download (and Rich = GeneralUser GS); 'rich' our copy of GeneralUser GS. Add a sound: zip its strips, put the zip on a release, add it here.",
+ "about": "FM-1 Big Screen's sounds (Android, Mac, Windows, Linux): 30 Mellotron-style sounds and the AIK Grand Piano (from the Salamander Grand Piano by Alexander Holm, CC-BY 3.0), 35 strips each, G2-F5 (043.flac-077.flac), made from scratch by tools/make_mellotron_*.py, free to use in your own music; 'all' is everything in one download (and Rich = GeneralUser GS); 'rich' our copy of GeneralUser GS. Add a sound: zip its strips, put the zip on a release, add it here.",
  "sounds": [
   {
    "id": "flute",
@@ -201,13 +201,61 @@
    "sha256": "7b9cb53c8c1b09169519651fd1bbc10fe38b30cc07cb02664a79221d7d685996",
    "url": "https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/download/sounds-5/mellotron-piano.zip",
    "credit": "Salamander Grand Piano (Yamaha C5) by Alexander Holm, CC-BY 3.0"
+  },
+  {
+   "id": "altoflute",
+   "name": "Alto Flute",
+   "version": 1,
+   "bytes": 9427775,
+   "sha256": "e2796a1b8706c6fad9ea683db12b76b9e87baae8cbe2d1f0211b8377891005e7",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-6/mellotron-altoflute.zip"
+  },
+  {
+   "id": "bassflute",
+   "name": "Bass Flute",
+   "version": 1,
+   "bytes": 8182744,
+   "sha256": "e0f773f0552bb574524c6d6b4f2a0a7622d589ef607fb4a37424d52656d66e17",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-6/mellotron-bassflute.zip"
+  },
+  {
+   "id": "contrabassflute",
+   "name": "Contrabass Flute",
+   "version": 1,
+   "bytes": 7093176,
+   "sha256": "2b25a08b5273f329d8f73bb0016812846ec0ab573bdbeef649a40cdc1dcf83de",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-6/mellotron-contrabassflute.zip"
+  },
+  {
+   "id": "lowflutes",
+   "name": "Low Flutes",
+   "version": 1,
+   "bytes": 8483964,
+   "sha256": "105b8b112d0eeb65f173b99e1704c0aa52b791fd21145bc953ff7af14782a1cc",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-6/mellotron-lowflutes.zip"
+  },
+  {
+   "id": "coranglais",
+   "name": "Cor Anglais",
+   "version": 1,
+   "bytes": 11551703,
+   "sha256": "18642f982e09b48eb2d8c001e30ee69543a13928d5c7ab3a1e95b697f7775be3",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-6/mellotron-coranglais.zip"
+  },
+  {
+   "id": "bassoon",
+   "name": "Bassoon",
+   "version": 1,
+   "bytes": 10705106,
+   "sha256": "b611f85efb0206afffbdb67411cd162f782a13bdf2ef0b4db2c5e794f4670956",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-6/mellotron-bassoon.zip"
   }
  ],
  "all": {
   "name": "Everything",
-  "bytes": 277503713,
-  "sha256": "d342b879ddc762fa5191b09abc5088a7dcfd8aeb05f035db8a30332fd73de055",
-  "url": "https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/download/sounds-5/fm1-big-screen-sounds.zip"
+  "bytes": 332964523,
+  "sha256": "007c277af24af93c1ff75f99a78e619e62cbba665263e3b87e212533780eb308",
+  "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-6/fm1-big-screen-sounds.zip"
  },
  "rich": {
   "url": "https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/download/sounds-4/GeneralUser-GS.sf2",
