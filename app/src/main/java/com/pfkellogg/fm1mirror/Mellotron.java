@@ -396,7 +396,8 @@ final class Mellotron {
             "bassflute", "Bass Flute", "contrabassflute", "Contrabass Flute", "lowflutes", "Low Flutes",
             "coranglais", "Cor Anglais", "modelbass", "Model Bass", "funkbass", "Funk Pluck", "subbass", "Sub Bass",
             "squelchbass", "Squelch Bass", "growlbass", "Growl Bass", "pulsebass", "Pulse Bass",
-            "rubberbass", "Rubber Bass", "fatbass", "Fat Bass", "berlinbass", "Berlin Bass"};
+            "rubberbass", "Rubber Bass", "fatbass", "Fat Bass", "berlinbass", "Berlin Bass", "modviolin", "Modeled Violin", "modviola", "Modeled Viola",
+            "modcello", "Modeled Cello", "modbass", "Modeled Double Bass"};
         for (int i = 0; i < n.length; i += 2) NAMES.put(n[i], n[i + 1]);
     }
 
@@ -405,7 +406,7 @@ final class Mellotron {
     static String nameOf(String id) {
         String name = NAMES.get(id);
         if (name == null) name = id.isEmpty() ? id : Character.toUpperCase(id.charAt(0)) + id.substring(1);
-        return ("piano".equals(id) || id.endsWith("bass")) ? name : "Mellotron " + name;
+        return ("piano".equals(id) || id.endsWith("bass") || id.startsWith("mod")) ? name : "Mellotron " + name;
     }
 
     /** For the spyglass: the name, and the AIK Grand Piano's flavor ("AIK Grand Piano · Rick's flavor"). */
