@@ -23,6 +23,13 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.7: six woodwinds and eight synth basses, by name
+
+- **Six woodwinds** (Sound › Get sounds…): Alto Flute, Bass Flute, Contrabass Flute, **Low Flutes** (the three big flutes an octave apart on every key, for deep, dark chords), Cor Anglais and Bassoon. Made from scratch by a program, not one recording. Video: [6 New Woodwinds](https://youtu.be/8VSDkwWfaUw).
+- **Eight synth basses**: Model Bass, Funk Pluck, Sub Bass, Squelch Bass, Growl Bass, Pulse Bass, Rubber Bass and Fat Bass: up to three oscillators into a Moog-style ladder filter, made from scratch. Set the FM-1 an octave or two down to play them where a bass lives.
+- The Sound menu shows every downloaded sound by its own name ("Mellotron Alto Flute", "Model Bass"), not its file name. The sounds download in any version; this one names them properly.
+- The same as the computer version's 1.4.5.
+
 ## New in 1.7.6: the Juno Chorus
 
 - **Juno Chorus** (the Sound menu): the famous stereo chorus of the Roland Juno-60 synthesizer (1982), on the FM-1's own sound, with any firmware. The Juno-60's three buttons: **I** (slow and wide), **II** (faster and deeper) and **I+II** (a quick shimmer), plus **Off**. The **Amount** slider sets how much chorus you hear (gold, big, and the TV remote's left and right move it 5% a press). It hears the FM-1's sound over its USB cable and plays it in stereo from the tablet, Fire Stick or onn TV stick, so plug the FM-1 in with USB. For the cleanest sound, turn the FM-1's own volume down and listen to the tablet, Fire Stick or onn TV stick alone.
