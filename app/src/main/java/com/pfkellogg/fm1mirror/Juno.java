@@ -106,7 +106,7 @@ final class Juno {
             Log.w("FM1Mirror", "Juno output", e);
             return "Can't open this device's sound";
         }
-        Scope s = Scope.open(ctx);
+        Scope s = Scope.shared(ctx);
         if (s == null) {
             t.release();
             return "This FM-1 sends no sound over USB";
@@ -120,7 +120,7 @@ final class Juno {
     static synchronized void stop() {
         if (running == null) return;
         running.scope.tap = null;
-        running.scope.close();
+        running.scope.close();   // the spyglass opens its own again when it wants one
         try {
             running.track.stop();
         } catch (RuntimeException ignored) {

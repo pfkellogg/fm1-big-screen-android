@@ -40,6 +40,15 @@ class Scope {
     /** Who else hears the sound as it comes (Juno Chorus), on this thread. */
     interface Tap { void take(short[] buf, int n); }
     volatile Tap tap;
+    /** The one listening now (the spyglass's or Juno Chorus's): Android lets only one recorder hear the FM-1. */
+    private static volatile Scope live;
+
+    /** The listener already open, else a new one (null if not plugged in or allowed). */
+    static Scope shared(Context ctx) {
+        Scope s = live;
+        if (s != null && !s.stop && !s.dead) return s;
+        return open(ctx);
+    }
 
     /** The FM-1's USB audio input, or null when it isn't plugged in. */
     static AudioDeviceInfo findDevice(Context ctx) {
@@ -71,6 +80,7 @@ class Scope {
         // hears is also saved there, as fm1-<time>.wav (the same sound the waveform shows).
         if (new java.io.File(ctx.getExternalFilesDir(null), "save-sound").exists())
             s.wav = new java.io.File(ctx.getExternalFilesDir(null), "fm1-" + System.currentTimeMillis() + ".wav");
+        live = s;
         s.thread = new Thread(() -> s.listen(dev), "FM-1 sound");
         s.thread.start();
         return s;
@@ -94,6 +104,10 @@ class Scope {
             }
             rec.setPreferredDevice(dev);
             rec.startRecording();
+            if (rec.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                Log.w("FM1Mirror", "FM-1 sound: the recorder didn't start");
+                return;   // dead: looked for again later
+            }
             short[] buf = new short[1024];
             java.io.RandomAccessFile out = null;
             if (wav != null) {
@@ -104,6 +118,14 @@ class Scope {
             while (!stop) {
                 int n = rec.read(buf, 0, buf.length);
                 if (n < 0) break;
+                if (n == 0) {   // nothing yet: wait instead of spinning
+                    try {
+                        Thread.sleep(5);
+                    } catch (InterruptedException e) {
+                        break;
+                    }
+                    continue;
+                }
                 Tap t = tap;
                 if (t != null && n > 0) t.take(buf, n);
                 if (out != null && n > 0) {
@@ -138,6 +160,7 @@ class Scope {
                 rec.release();
             }
             dead = true;  // unplugged or stopped: the spyglass looks again later
+            if (live == this) live = null;
         }
     }
 
@@ -164,6 +187,7 @@ class Scope {
     }
 
     void close() {
+        if (tap != null) return;   // Juno Chorus still hears through it: it closes it
         stop = true;
     }
 
