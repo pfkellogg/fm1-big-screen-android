@@ -396,7 +396,7 @@ final class Mellotron {
             "bassflute", "Bass Flute", "contrabassflute", "Contrabass Flute", "lowflutes", "Low Flutes",
             "coranglais", "Cor Anglais", "modelbass", "Model Bass", "funkbass", "Funk Pluck", "subbass", "Sub Bass",
             "squelchbass", "Squelch Bass", "growlbass", "Growl Bass", "pulsebass", "Pulse Bass",
-            "rubberbass", "Rubber Bass", "fatbass", "Fat Bass"};
+            "rubberbass", "Rubber Bass", "fatbass", "Fat Bass", "berlinbass", "Berlin Bass"};
         for (int i = 0; i < n.length; i += 2) NAMES.put(n[i], n[i + 1]);
     }
 
