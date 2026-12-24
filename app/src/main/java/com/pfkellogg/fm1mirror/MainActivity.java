@@ -191,6 +191,19 @@ public class MainActivity extends Activity {
         }
     };
     private String macroFamilyPick;
+    /** A SHRUB page was seen on the screen (ShrubPages): SHRUB is on, though it never says so. */
+    private volatile boolean shrubSeen;
+    private final Runnable shrubLook = new Runnable() {
+        @Override public void run() {
+            int[] px = null;
+            synchronized (MainActivity.this) {
+                if (link != null && lastScreen != 0) px = pixels.clone();
+            }
+            if (px != null && ShrubPages.button(px) >= 0) shrubSeen = true;
+            if (link == null) shrubSeen = false;
+            main.postDelayed(this, 2000);
+        }
+    };
 
     private Codec.Look look = Codec.Look.COLOR;
     private boolean confirming, full;
@@ -582,6 +595,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP | Gravity.END);
         fl.setMargins(0, dp(10), dp(10), 0);
         stage.addView(figure, stage.indexOfChild(flashBox), fl);   // (under the Lookout's flash, over the rest)
+        main.postDelayed(shrubLook, 2000);               // SHRUB known by its pages (for its macros)
         bug = new Cards.BugButton(this, dp(1));          // the bug, under the figure: the debugger
         bug.setOnClickListener(v -> openDebugger());
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP | Gravity.END);
@@ -3364,6 +3378,7 @@ public class MainActivity extends Activity {
         String s = fw != null ? Codec.firmwareName(fw, id) : "";
         if (id != null) s += " " + id;
         if (l != null && l.name != null) s += " " + l.name;
+        if (shrubSeen) s += " SHRUB";
         return s;
     }
 
@@ -3371,14 +3386,12 @@ public class MainActivity extends Activity {
      *  one; each press is shown big and gold, and said with Speak on. Stop lets go of everything held. */
     private void macrosMenu() {
         Macros.Family f = Macros.forFirmware(this, macroFirmware());
-        if (macroFamilyPick == null) macroFamilyPick = prefs.getString("macroFamily", null);
         if (f == null && macroFamilyPick != null) f = Macros.load(this, macroFamilyPick);
         if (f == null) {
             String[] names = {"SLOOP", "SHRUB"};
             dialog().setTitle(tr("Which firmware is on your FM-1?"))
                     .setItems(names, (d, w) -> {
                         macroFamilyPick = Macros.FILES[w];
-                        prefs.edit().putString("macroFamily", macroFamilyPick).apply();   // (remembered)
                         macrosMenu();
                     })
                     .setNegativeButton(tr("Close"), null).show();
