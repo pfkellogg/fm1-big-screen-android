@@ -145,9 +145,9 @@ final class ControlsView extends View {
         boolean held = touch.indexOfValue(q) >= 0;
         if (q.kind == BUTTON) {
             boolean lit = q.label.equals(k.button());
-            fill(lit ? PILL_ON : PILL);                       // as on the wooden Big Screen: gray, lit yellow
-            c.drawRoundRect(r, 8 * dp, 8 * dp, p);
-            text(c, tr(q.label), r.centerX(), r.centerY() + 6 * dp, 17 * dp, r.width() - 6 * dp, lit ? 0xff1a1a1a : PILL_INK, true);
+            fill(lit ? 0xff0f1417 : 0xff2a333a);              // flat, in SHRUB's own colours: slate, on = near black
+            c.drawRoundRect(r, 2 * dp, 2 * dp, p);
+            text(c, tr(q.label), r.centerX(), r.centerY() + 6 * dp, 17 * dp, r.width() - 6 * dp, lit ? 0xfffcde67 : 0xff8f9ba6, true);
             return;
         }
         float v = q.kind == PITCH ? k.bend() : k.value(q.cc);

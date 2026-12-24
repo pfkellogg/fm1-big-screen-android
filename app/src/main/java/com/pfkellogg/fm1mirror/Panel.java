@@ -647,9 +647,10 @@ final class Panel {
                     boolean on = (l.btns >> id & 1) == 1 || isHeld(id), dim = (l.glowBtns >> id & 1) == 1;
                     RectF b = buttonRect(j);
                     boolean red = playRed && id == 12 && !on;
-                    paint.setColor(red ? 0xffaa1919 : on ? 0xffffd678 : dim ? 0xff69552d : 0xff2d2d2d);
-                    c.drawRoundRect(b, 6 * dp, 6 * dp, paint);
-                    paint.setColor(on ? 0xff000000 : red ? 0xffffffff : 0xffaaaaaa);
+                    // flat, in SHRUB's own colours (its editor): slate with grey-blue letters, on = near black with yellow
+                    paint.setColor(red ? 0xffaa1919 : on ? 0xff0f1417 : dim ? 0xff1e2224 : 0xff2a333a);
+                    c.drawRoundRect(b, 2 * dp, 2 * dp, paint);
+                    paint.setColor(red ? 0xffffffff : on ? 0xfffcde67 : dim ? 0xffbea550 : 0xff8f9ba6);
                     c.drawText(BUTTONS[id], b.centerX(), b.centerY() + 4 * dp, paint);
                 }
                 for (int pass = 0; pass < 2; pass++) // white keys, then black over them
@@ -695,21 +696,42 @@ final class Panel {
     /** A knob as on the wooden Big Screen (the desktop's 1.4.0): dark, lit from the upper left, a round gold pointer
      *  (deg: 0 straight up, clockwise). Also ControlsView's dials. */
     static void drawKnob(Canvas c, Paint paint, float cx, float cy, float r, float deg, float dp) {
+        // as SHRUB draws its knobs (the desktop's 1.4.9): a black ring with a dark track, an orange arc up to where it
+        // points, a small dot at each end of the sweep, a FLAT slate top with a light line round its edge, a white pointer
+        float at = ((deg + 135f) % 270f + 270f) % 270f - 135f;   // folded into the 270-degree sweep (encoders turn without end)
         paint.setStyle(Paint.Style.FILL);
-        int[] hi = {0x5a, 0x5c, 0x62}, lo = {0x16, 0x17, 0x1a};
-        int steps = 14;
-        for (int j = 0; j < steps; j++) {
-            float t = j / (float) (steps - 1);   // 0 = the rim (dark) .. 1 = the light spot
-            paint.setColor(0xff000000 | (mix(lo[0], hi[0], t) << 16) | (mix(lo[1], hi[1], t) << 8) | mix(lo[2], hi[2], t));
-            c.drawCircle(cx - 0.3f * r * t * 0.9f, cy - 0.4f * r * t * 0.9f, r * (1 - t * 0.88f), paint);
-        }
-        double a = Math.toRadians(deg - 90);
-        float ux = (float) Math.cos(a), uy = (float) Math.sin(a), w = Math.max(3 * dp, r * 0.175f);
-        paint.setColor(0xfff5b83d);
+        paint.setColor(0xff0b0c0e);
+        c.drawCircle(cx, cy, r, paint);
+        float ring = r * 0.80f, tw = Math.max(2 * dp, r * 0.13f);
+        RectF ov = new RectF(cx - ring, cy - ring, cx + ring, cy + ring);
         paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(tw);
+        paint.setColor(0xff22252a);
+        c.drawArc(ov, 135, 270, false, paint);                   // (Android angles: 0 = right, clockwise; 135 = lower left)
+        if (at > -134.5f) {
+            paint.setColor(0xfff0821e);
+            c.drawArc(ov, 135, at + 135, false, paint);
+        }
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0xff5a626c);
+        for (double e : new double[] {135, 45}) {
+            double a = Math.toRadians(e);
+            c.drawCircle(cx + (float) Math.cos(a) * r * 0.97f, cy + (float) Math.sin(a) * r * 0.97f, Math.max(1.5f * dp / 2, r * 0.06f), paint);
+        }
+        float face = r * 0.64f;
+        paint.setColor(0xff444c57);
+        c.drawCircle(cx, cy, face, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        float edge = Math.max(1.5f, r * 0.035f);
+        paint.setStrokeWidth(edge);
+        paint.setColor(0xff8293a4);
+        c.drawCircle(cx, cy, face - edge / 2, paint);
+        double a = Math.toRadians(at - 90);
+        float ux = (float) Math.cos(a), uy = (float) Math.sin(a), w = Math.max(2 * dp, r * 0.12f);
+        paint.setColor(0xffffffff);
         paint.setStrokeWidth(w);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        c.drawLine(cx + ux * r * 0.35f, cy + uy * r * 0.35f, cx + ux * r * 0.85f, cy + uy * r * 0.85f, paint);
+        c.drawLine(cx + ux * face * 0.20f, cy + uy * face * 0.20f, cx + ux * face * 0.80f, cy + uy * face * 0.80f, paint);
         paint.setStrokeCap(Paint.Cap.BUTT);
         paint.setStyle(Paint.Style.FILL);
     }
