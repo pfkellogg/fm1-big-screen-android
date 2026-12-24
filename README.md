@@ -23,6 +23,10 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.4
+
+- Stuck on Wi-Fi with the FM-1 plugged in by USB: fixed. If the app joined the FM-1 over Wi-Fi before the phone noticed the cable, it stayed on Wi-Fi. Now USB always wins: plug in, and it moves over to the cable.
+
 ## New in 1.7.3
 
 - Fire Stick with no FM-1 plugged in: it now shows the No FM-1 yet page, the Get a Big Screen firmware button and the button bar, the same as the onn TV stick, instead of piano keys a remote can't play. Plug in a MIDI keyboard and the built-in piano plays as before.
