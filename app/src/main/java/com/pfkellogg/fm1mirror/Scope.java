@@ -37,6 +37,9 @@ class Scope {
     private volatile boolean stop, dead;
     private Thread thread;
     private java.io.File wav;
+    /** Who else hears the sound as it comes (Juno Chorus), on this thread. */
+    interface Tap { void take(short[] buf, int n); }
+    volatile Tap tap;
 
     /** The FM-1's USB audio input, or null when it isn't plugged in. */
     static AudioDeviceInfo findDevice(Context ctx) {
@@ -101,6 +104,8 @@ class Scope {
             while (!stop) {
                 int n = rec.read(buf, 0, buf.length);
                 if (n < 0) break;
+                Tap t = tap;
+                if (t != null && n > 0) t.take(buf, n);
                 if (out != null && n > 0) {
                     for (int i = 0; i < n; i++) {
                         bytes[2 * i] = (byte) buf[i];

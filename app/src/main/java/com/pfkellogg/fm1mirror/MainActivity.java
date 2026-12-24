@@ -813,6 +813,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        Juno.stop();
         if (shuttle != null) shuttle.close();
         if (speakScreen != null) speakScreen.close();
         if (tts != null) tts.shutdown();
@@ -2630,6 +2631,9 @@ public class MainActivity extends Activity {
             labels.add(trf("Rich's instrument: {} ›", (Rich.pick == null ? "Auto · " : "") + Gm.name(Rich.program())));
             acts.add(this::richInstrument);
         }
+        // Juno Chorus: the Juno-60's chorus on the FM-1's own sound; each press goes off, I, II, I+II, off
+        labels.add(trf("Juno Chorus: {} ›", Juno.isOn() ? Juno.modeName(Juno.mode) : tr("off")));
+        acts.add(this::junoNext);
         // the AIK Piano's flavor (the built-in AIK Piano and the AIK Grand Piano sound): press to change
         labels.add(trf("AIK Piano flavor: {} ›", tr(Synth.TUNINGS[Synth.tuning])));
         acts.add(() -> {
@@ -2642,6 +2646,25 @@ public class MainActivity extends Activity {
         acts.add(this::openSounds);
         dialog().setTitle(tr("Sound")).setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run())
                 .setNegativeButton(tr("Close"), null).show();
+    }
+
+    /** Juno Chorus's next step: off, I, II, I+II, off (the Juno-60's buttons). Shown big and said. */
+    private void junoNext() {
+        if (!Juno.isOn()) {
+            Juno.mode = 1;
+            String why = Juno.start(this);
+            if (why != null) {
+                shShow(tr(why));
+                return;
+            }
+        } else if (Juno.mode < 3) {
+            Juno.mode++;
+        } else {
+            Juno.stop();
+        }
+        String now = Juno.isOn() ? trf("Juno Chorus {}", Juno.modeName(Juno.mode)) : tr("Juno Chorus off");
+        shSay(now, now);
+        soundMenu();
     }
 
     /** Rich's instrument: Auto (follows the sound the FM-1 names) or one of the 128. */

@@ -148,7 +148,7 @@ final class Glass extends FrameLayout {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        if (scope != null) scope.close();
+        if (scope != null && scope != Juno.scope()) scope.close();
         scope = null;
         ui.removeCallbacks(ticker);
         ui.removeCallbacks(hideHandles);
@@ -530,12 +530,19 @@ final class Glass extends FrameLayout {
 
     /** In the background (another app on screen): stop listening to the FM-1's sound; it opens again when drawn. */
     void quiet() {
-        if (scope != null) scope.close();
+        if (scope != null && scope != Juno.scope()) scope.close();
         scope = null;
     }
 
     /** The FM-1's sound: open it when it's plugged in and allowed (looked for every 2 s). */
     private void listen(long now) {
+        // Juno Chorus on: its listener is shared (Android lets only one recorder hear the FM-1)
+        Scope shared = Juno.scope();
+        if (shared != null) {
+            if (scope != shared && scope != null) scope.close();
+            scope = wave ? shared : null;
+            return;
+        }
         if (wave && (scope == null || scope.isDead()) && now - scopeLookedAt > 2000) {
             scopeLookedAt = now;
             scope = Scope.open(getContext());
