@@ -23,6 +23,11 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.5
+
+- **Macros** (the FM-1 card): one tap does the presses for you, with each press shown big and gold, and said with Speak on. SHRUB has one for each lesson of FM-1 Academy's SHRUB course ("7. The filter"), plus Play and Perform; SLOOP has its own. The same macros as the computer version. No macro ever presses SAVE. If the FM-1 doesn't say what it runs (SHRUB often doesn't), the app asks once and remembers.
+- **The bug button** (under the person button, top right): the debugger takes the window, dark like the Big Screen. Every message between the app and the FM-1, decoded, with macro steps marked ("macro 3. Find your way around: press ENV"). A **protocol analyzer** on top: the bytes each way, each kind of message, and how many screen pictures changed nothing, with suggestions (send a row only when it changed; FM-1 Squeeze for flash, RAM, the pool and sounds). **Copy report** copies it all. Back with **Back to the Big Screen** or Back.
+
 ## New in 1.7.4
 
 - Stuck on Wi-Fi with the FM-1 plugged in by USB: fixed. If the app joined the FM-1 over Wi-Fi before the phone noticed the cable, it stayed on Wi-Fi. Now USB always wins: plug in, and it moves over to the cable.

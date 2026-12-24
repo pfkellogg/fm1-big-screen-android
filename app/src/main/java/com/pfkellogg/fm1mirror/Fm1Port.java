@@ -162,6 +162,7 @@ final class Fm1Port implements Closeable {
     }
 
     synchronized void send(byte[] m) throws IOException {
+        if (Debug.on) Debug.out(m);
         if (usb != null) usb.send(m);
         else if (wifi != null) wifi.send(m);
         else in.send(m, 0, m.length);

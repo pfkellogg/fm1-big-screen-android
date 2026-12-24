@@ -302,4 +302,58 @@ final class Cards {
             c.drawRoundRect(cx - bw / 2, cy + 7 * dp * s - bh / 2, cx + bw / 2, cy + 7 * dp * s + bh / 2, rad, rad, p);   // the body: slim to broad
         }
     }
+
+    /** The bug button, under the figure button: opens the debugger in the Big Screen's place (as the desktop's). */
+    static final class BugButton extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final float dp;
+
+        BugButton(Context c, float dp) {
+            super(c);
+            this.dp = dp;
+            setFocusable(true);
+            setClickable(true);
+            setContentDescription("Debugger");
+        }
+
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            boolean focus = isFocused(), down = isPressed();
+            float e = 1.5f * dp;
+            r.set(e / 2, e / 2, getWidth() - e / 2, getHeight() - e / 2);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(focus ? FOCUS_FILL : down ? 0xff36383f : 0xff23252a);
+            c.drawRoundRect(r, 12 * dp, 12 * dp, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(focus ? 4 * dp : e);
+            p.setColor(focus ? FOCUS_EDGE : GOLD);
+            c.drawRoundRect(r, 12 * dp, 12 * dp, p);
+            int ink = focus ? DARK_INK : PILL_ON;
+            float s = getWidth() / (46f * dp), cx = getWidth() / 2f, cy = getHeight() / 2f + 2 * dp * s;
+            p.setColor(ink);
+            p.setStrokeWidth(2.2f * dp * s);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            for (int i = -1; i <= 1; i++) {                                    // six legs
+                float y = cy + i * 6 * dp * s;
+                c.drawLine(cx - 6 * dp * s, y, cx - 14 * dp * s, y + i * 3 * dp * s - 1 * dp * s, p);
+                c.drawLine(cx + 6 * dp * s, y, cx + 14 * dp * s, y + i * 3 * dp * s - 1 * dp * s, p);
+            }
+            c.drawLine(cx - 3 * dp * s, cy - 12 * dp * s, cx - 7 * dp * s, cy - 18 * dp * s, p);   // feelers
+            c.drawLine(cx + 3 * dp * s, cy - 12 * dp * s, cx + 7 * dp * s, cy - 18 * dp * s, p);
+            p.setStyle(Paint.Style.FILL);
+            c.drawCircle(cx, cy - 10 * dp * s, 4.5f * dp * s, p);                // head
+            c.drawOval(cx - 7 * dp * s, cy - 7 * dp * s, cx + 7 * dp * s, cy + 12 * dp * s, p);   // body
+            p.setColor(0xff23252a);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.5f * dp * s);
+            c.drawLine(cx, cy - 6 * dp * s, cx, cy + 11 * dp * s, p);           // wing line
+        }
+    }
 }

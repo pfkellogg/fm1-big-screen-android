@@ -169,6 +169,28 @@ public class MainActivity extends Activity {
     /** The Bluetooth radio link to the FM-1 is up (not just Android trying to reach it). */
     private volatile boolean bleLinked;
     private Button btButton, wifiButton;
+    /** Macros (Macros.java): one tap does many presses; the one running, and the family the user picked when the
+     *  FM-1 didn't say what it runs (SHRUB often doesn't). */
+    private Button macrosButton;
+    private Macros.Run macroRun;
+    /** The bug button and the debugger in the Big Screen's place (Debug.java). */
+    private Cards.BugButton bug;
+    private FrameLayout debugView;
+    private TextView debugLine, debugReport, debugLog;
+    private final Runnable debugTick = new Runnable() {
+        @Override public void run() {
+            if (debugView == null || debugView.getVisibility() != View.VISIBLE) return;
+            debugLine.setText(Debug.line());
+            debugReport.setText(Debug.report());
+            debugLog.setText(Debug.log());
+            if (debugLog.getParent() instanceof android.widget.ScrollView) {
+                android.widget.ScrollView sv = (android.widget.ScrollView) debugLog.getParent();
+                sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));   // (the newest message in sight)
+            }
+            main.postDelayed(this, 1000);
+        }
+    };
+    private String macroFamilyPick;
 
     private Codec.Look look = Codec.Look.COLOR;
     private boolean confirming, full;
@@ -263,6 +285,9 @@ public class MainActivity extends Activity {
         });
         wifiButton.setVisibility(View.GONE);
         cardFm1.flow.addView(wifiButton);
+        macrosButton = button(tr("Macros"), v -> macrosMenu());   // one tap does many presses (as the desktop's Macros panel)
+        macrosButton.setContentDescription(tr("Macros: one tap does many presses"));
+        cardFm1.flow.addView(macrosButton);
         try {
             bundled = Codec.buildId(new String(asset("FM1_BIG_SCREEN_V14.build-identity.json")));
         } catch (IOException ignored) {
@@ -557,6 +582,11 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP | Gravity.END);
         fl.setMargins(0, dp(10), dp(10), 0);
         stage.addView(figure, stage.indexOfChild(flashBox), fl);   // (under the Lookout's flash, over the rest)
+        bug = new Cards.BugButton(this, dp(1));          // the bug, under the figure: the debugger
+        bug.setOnClickListener(v -> openDebugger());
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP | Gravity.END);
+        bl.setMargins(0, dp(64), dp(10), 0);
+        stage.addView(bug, stage.indexOfChild(flashBox), bl);
         applyView();
         showPanel();
         // A TV crops the picture's edges (overscan): keep the FM-1's screen, and its bottom row, inside the safe area.
@@ -1880,6 +1910,7 @@ public class MainActivity extends Activity {
     }
 
     private void onMessage(byte[] m) {
+        if (Debug.on) Debug.in(m, pixels);              // the bug button's debugger (only while it's open)
         int bs = Birds.shownMsg(m);                   // Birds: the bird on show, for the spyglass
         if (bs >= 0) {
             Birds.setShown(bs);
@@ -3259,6 +3290,181 @@ public class MainActivity extends Activity {
         main.postDelayed(shHide, 1800);
     }
 
+    /** The debugger takes the whole window, dark like the Big Screen: the analyzer line, the table and suggestions,
+     *  and every message decoded (macro steps marked). Back with the button at the top, or Back. */
+    private void openDebugger() {
+        if (debugView == null) {
+            final int PAPER = 0xff16171b, AMBER = 0xfff5d76e, INK = 0xffe6e6e6, LINE = 0xff36383f;
+            debugView = new FrameLayout(this);
+            debugView.setBackgroundColor(PAPER);
+            debugView.setClickable(true);
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(dp(14), dp(10), dp(14), dp(10));
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            top.addView(button("\u25C0 " + tr("Back to the Big Screen"), v -> closeDebugger()));
+            top.addView(button(tr("Copy report"), v -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("FM-1 protocol analyzer", Debug.report() + "\n" + Debug.log()));
+                Toast.makeText(this, tr("Copied"), Toast.LENGTH_SHORT).show();
+            }));
+            top.addView(button(tr("Start again"), v -> Debug.clear()));
+            col.addView(top);
+            debugLine = text("", 15, AMBER);
+            debugLine.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            debugLine.setPadding(dp(4), dp(8), dp(4), dp(8));
+            col.addView(debugLine);
+            View rule = new View(this);
+            rule.setBackgroundColor(LINE);
+            col.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+            LinearLayout panes = new LinearLayout(this);
+            panes.setOrientation(LinearLayout.HORIZONTAL);
+            debugReport = text("", 13, INK);
+            debugReport.setTypeface(Typeface.MONOSPACE);
+            android.widget.ScrollView left = new android.widget.ScrollView(this);
+            left.setScrollbarFadingEnabled(false);
+            left.addView(debugReport);
+            left.setPadding(0, dp(8), dp(12), 0);
+            panes.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+            debugLog = text("", 12, 0xff9fd3ff);
+            debugLog.setTypeface(Typeface.MONOSPACE);
+            android.widget.ScrollView right = new android.widget.ScrollView(this);
+            right.setScrollbarFadingEnabled(false);
+            right.addView(debugLog);
+            right.setPadding(dp(12), dp(8), 0, 0);
+            panes.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+            col.addView(panes, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+            debugView.addView(col);
+            ((FrameLayout) findViewById(android.R.id.content)).addView(debugView,
+                    new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        Debug.on = true;
+        debugView.setVisibility(View.VISIBLE);
+        debugView.bringToFront();
+        main.removeCallbacks(debugTick);
+        main.post(debugTick);
+    }
+
+    private void closeDebugger() {
+        Debug.on = false;
+        if (debugView != null) debugView.setVisibility(View.GONE);
+        main.removeCallbacks(debugTick);
+    }
+
+    /** What the FM-1 runs, for the macros: its firmware's name, else its USB name; "" while unknown. */
+    private String macroFirmware() {
+        String fw, id;
+        synchronized (this) {
+            fw = firmware;
+            id = identity;
+        }
+        Fm1Port l = link;
+        String s = fw != null ? Codec.firmwareName(fw, id) : "";
+        if (id != null) s += " " + id;
+        if (l != null && l.name != null) s += " " + l.name;
+        return s;
+    }
+
+    /** The Macros panel: the macros for what the FM-1 runs, under their headings (Learn, Play, Perform...). A tap runs
+     *  one; each press is shown big and gold, and said with Speak on. Stop lets go of everything held. */
+    private void macrosMenu() {
+        Macros.Family f = Macros.forFirmware(this, macroFirmware());
+        if (macroFamilyPick == null) macroFamilyPick = prefs.getString("macroFamily", null);
+        if (f == null && macroFamilyPick != null) f = Macros.load(this, macroFamilyPick);
+        if (f == null) {
+            String[] names = {"SLOOP", "SHRUB"};
+            dialog().setTitle(tr("Which firmware is on your FM-1?"))
+                    .setItems(names, (d, w) -> {
+                        macroFamilyPick = Macros.FILES[w];
+                        prefs.edit().putString("macroFamily", macroFamilyPick).apply();   // (remembered)
+                        macrosMenu();
+                    })
+                    .setNegativeButton(tr("Close"), null).show();
+            return;
+        }
+        final Macros.Family fam = f;
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(16), dp(6), dp(16), dp(24));
+        TextView about = text(tr("One tap does the presses for you: watch each one light up on the Big Screen. No macro ever presses SAVE."), 16, 0xffd0d0d0);
+        list.addView(about);
+        AlertDialog[] shown = new AlertDialog[1];
+        String group = null;
+        for (Macros.Macro m : fam.macros) {
+            if (!m.group.equals(group)) {
+                group = m.group;
+                TextView h = text(group, 17, 0xff8a6d00);
+                h.setTypeface(Typeface.DEFAULT_BOLD);
+                h.setPadding(0, dp(14), 0, dp(2));
+                list.addView(h);
+            }
+            Button b = button(m.name, v -> {
+                if (m.confirm) {
+                    dialog().setTitle(m.name).setMessage(m.about)
+                            .setPositiveButton(tr("Do it"), (d, w) -> { if (shown[0] != null) shown[0].dismiss(); runMacro(m); })
+                            .setNegativeButton(tr("Cancel"), null).show();
+                } else {
+                    if (shown[0] != null) shown[0].dismiss();
+                    runMacro(m);
+                }
+            });
+            b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+            b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            b.setContentDescription(m.name + ". " + m.about);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, dp(4), 0, dp(4));
+            list.addView(b, lp);
+            TextView a = text(m.about, 14, 0xffbdbdbd);
+            a.setPadding(dp(8), 0, dp(8), dp(4));
+            list.addView(a);
+        }
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setScrollbarFadingEnabled(false);              // (a scroll bar that stays: the list never looks cut off)
+        sv.addView(list);
+        AlertDialog.Builder d = dialog().setTitle(trf("Macros for {}", fam.name)).setView(sv)
+                .setNegativeButton(tr("Close"), null);
+        if (macroRun != null && macroRun.running()) d.setNeutralButton(tr("Stop"), (x, w) -> stopMacro());
+        shown[0] = d.show();
+    }
+
+    private void runMacro(Macros.Macro m) {
+        stopMacro();
+        if (link == null) {
+            Toast.makeText(this, tr("Connect your FM-1 first."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        macrosButton.setText(tr("Stop macro"));
+        macrosButton.setOnClickListener(v -> stopMacro());
+        shShow(m.name);
+        if (speakScreen != null && speakScreen.on) speak(m.name);
+        macroRun = new Macros.Run(m, main, new Macros.Out() {
+            @Override public void panel(byte[] b) { sendPanel(b); }
+            @Override public void raw(byte[] b) {
+                Fm1Port l = link;
+                if (l == null) return;
+                try { l.send(b); } catch (IOException e) { lost = true; }
+            }
+            @Override public void step(String what) {
+                Debug.label = m.name + ": " + what;
+                shShow(what);
+                if (speakScreen != null && speakScreen.on) speak(what);
+            }
+            @Override public void done(String name) {
+                Debug.label = null;
+                macrosButton.setText(tr("Macros"));
+                macrosButton.setOnClickListener(v -> macrosMenu());
+            }
+        });
+    }
+
+    private void stopMacro() {
+        Macros.Run r = macroRun;
+        macroRun = null;
+        if (r != null) r.stop();
+    }
+
     /** A Big Knobs / remote press message to the FM-1: as it is to a Big Screen build, as Charles Vestal's remote to fm1-base. */
     private void sendPanel(byte[] m) {
         if (m.length == 8 && m[4] == 7 && m[5] >= 14 && m[6] == 1) {   // a key down: its bird, for the spyglass (Birds)
@@ -3401,6 +3607,7 @@ public class MainActivity extends Activity {
     /** Back (the gesture or the button) leaves full screen first: the bar, tabs and Side by side come back. */
     @Override
     public void onBackPressed() {
+        if (debugView != null && debugView.getVisibility() == View.VISIBLE) { closeDebugger(); return; }
         if (full) {
             setFull(false);
             return;
