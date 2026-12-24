@@ -18,6 +18,8 @@ final class Juno {
     private static final float DARK_HZ = 8000f;
     /** 0 off, 1 I, 2 II, 3 I+II (kept in the settings as "juno"). */
     static volatile int mode = 1;
+    /** How much of the chorus is heard, 0..1 (the Amount slider; kept as "junoMix"). */
+    static volatile float mix = 1f;
     private static Juno running;
 
     static String modeName(int m) {
@@ -135,7 +137,7 @@ final class Juno {
         int m = mode == 0 ? 1 : mode;
         for (int i = 0; i < n; i++) {
             float x = buf[i] / 32768f;
-            float w = chorus.wet(x, m);
+            float w = chorus.wet(x, m) * mix;
             out[2 * i] = clip(0.7f * (x + w));
             out[2 * i + 1] = clip(0.7f * (x - w));
         }

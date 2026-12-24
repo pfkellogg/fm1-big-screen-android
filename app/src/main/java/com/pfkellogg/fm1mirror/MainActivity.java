@@ -362,6 +362,7 @@ public class MainActivity extends Activity {
         LinearLayout pair = new LinearLayout(this);
         pair.setOrientation(LinearLayout.VERTICAL);
         Sweeten.on = prefs.getBoolean("sweeten", false);
+        Juno.mix = prefs.getFloat("junoMix", 1f);
         fm1Light = light("FM-1", v -> {
             if (mellotronSound.isEmpty()) {
                 Toast.makeText(this, tr("You hear the FM-1. While the Mellotron is on, tap this for both sounds or only the Mellotron."), Toast.LENGTH_SHORT).show();
@@ -2633,7 +2634,7 @@ public class MainActivity extends Activity {
         }
         // Juno Chorus: the Juno-60's chorus on the FM-1's own sound; each press goes off, I, II, I+II, off
         labels.add(trf("Juno Chorus: {} ›", Juno.isOn() ? Juno.modeName(Juno.mode) : tr("off")));
-        acts.add(this::junoNext);
+        acts.add(this::junoPanel);
         // the AIK Piano's flavor (the built-in AIK Piano and the AIK Grand Piano sound): press to change
         labels.add(trf("AIK Piano flavor: {} ›", tr(Synth.TUNINGS[Synth.tuning])));
         acts.add(() -> {
@@ -2648,23 +2649,90 @@ public class MainActivity extends Activity {
                 .setNegativeButton(tr("Close"), null).show();
     }
 
-    /** Juno Chorus's next step: off, I, II, I+II, off (the Juno-60's buttons). Shown big and said. */
-    private void junoNext() {
-        if (!Juno.isOn()) {
-            Juno.mode = 1;
-            String why = Juno.start(this);
-            if (why != null) {
-                shShow(tr(why));
-                return;
+    /** Juno Chorus: the Juno-60's buttons (Off, I, II, I+II) and an Amount slider, big, for touch or the TV remote. */
+    private void junoPanel() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(4));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        String[] names = {tr("Off"), "I", "II", "I+II"};
+        Button[] bs = new Button[4];
+        Runnable paint = () -> {
+            int now = Juno.isOn() ? Juno.mode : 0;
+            for (int i = 0; i < 4; i++) {
+                bs[i].setText((i == now ? "✓ " : "") + names[i]);
+                bs[i].setTextColor(i == now ? 0xffffd60a : 0xffffffff);
             }
-        } else if (Juno.mode < 3) {
-            Juno.mode++;
-        } else {
+        };
+        for (int i = 0; i < 4; i++) {
+            Button b = new Button(this);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+            b.setAllCaps(false);
+            final int m = i;
+            b.setOnClickListener(v -> {
+                junoSet(m);
+                paint.run();
+            });
+            bs[i] = b;
+            row.addView(b, new LinearLayout.LayoutParams(0, dp(64), 1f));
+        }
+        paint.run();
+        box.addView(row);
+        TextView amount = new TextView(this);
+        amount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        amount.setPadding(0, dp(18), 0, dp(4));
+        amount.setText(trf("Amount: {}%", String.valueOf(Math.round(Juno.mix * 100))));
+        box.addView(amount);
+        android.widget.SeekBar slider = new android.widget.SeekBar(this);
+        slider.setMax(100);
+        slider.setProgress(Math.round(Juno.mix * 100));
+        slider.setKeyProgressIncrement(5);   // the TV remote's left/right: 5% a press
+        slider.setMinimumHeight(dp(56));
+        android.content.res.ColorStateList gold = android.content.res.ColorStateList.valueOf(0xffffd60a);
+        slider.setProgressTintList(gold);    // gold, easy to see, like the app's other lit things
+        slider.setThumbTintList(gold);
+        slider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff8a8a8a));
+        slider.setScaleY(1.5f);
+        slider.setContentDescription(tr("Juno Chorus amount"));
+        slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar sb, int v, boolean user) {
+                Juno.mix = v / 100f;
+                amount.setText(trf("Amount: {}%", String.valueOf(v)));
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar sb) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar sb) {
+                prefs.edit().putFloat("junoMix", Juno.mix).apply();
+            }
+        });
+        box.addView(slider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        dialog().setTitle(tr("Juno Chorus")).setView(box)
+                .setOnDismissListener(d -> prefs.edit().putFloat("junoMix", Juno.mix).apply())
+                .setNegativeButton(tr("Close"), (d, w) -> soundMenu()).show();
+    }
+
+    /** Juno Chorus to 0 (off), 1 (I), 2 (II) or 3 (I+II). Shown big and said. */
+    private void junoSet(int m) {
+        if (m == 0) {
             Juno.stop();
+        } else {
+            Juno.mode = m;
+            if (!Juno.isOn()) {
+                String why = Juno.start(this);
+                if (why != null) {
+                    shShow(tr(why));
+                    return;
+                }
+            }
         }
         String now = Juno.isOn() ? trf("Juno Chorus {}", Juno.modeName(Juno.mode)) : tr("Juno Chorus off");
         shSay(now, now);
-        soundMenu();
     }
 
     /** Rich's instrument: Auto (follows the sound the FM-1 names) or one of the 128. */
