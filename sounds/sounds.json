@@ -1,5 +1,5 @@
 {
- "about": "FM-1 Big Screen's sounds (Android, Mac, Windows, Linux): 31 Mellotron-style sounds, 9 synth basses (8 analog-style and the FM fretless Berlin Bass, tools/make_mellotron_basses.py) and the AIK Grand Piano (from the Salamander Grand Piano by Alexander Holm, CC-BY 3.0), 35 strips each, G2-F5 (043.flac-077.flac), made from scratch by tools/make_mellotron_*.py (the Taj Mahal Flute by tools/make_taj_mellotron.py), free to use in your own music; 'all' is everything in one download (and Rich = GeneralUser GS); 'rich' our copy of GeneralUser GS. Add a sound: zip its strips, put the zip on a release, add it here.",
+ "about": "FM-1 Big Screen's sounds (Android, Mac, Windows, Linux): 31 Mellotron-style sounds, 9 synth basses (8 analog-style and the FM fretless Berlin Bass, tools/make_mellotron_basses.py), 4 physically modelled bowed strings (tools/make_modeled_strings.py) and the AIK Grand Piano (from the Salamander Grand Piano by Alexander Holm, CC-BY 3.0), 35 strips each, G2-F5 (043.flac-077.flac), made from scratch by tools/make_mellotron_*.py (the Taj Mahal Flute by tools/make_taj_mellotron.py), free to use in your own music; 'all' is everything in one download (and Rich = GeneralUser GS); 'rich' our copy of GeneralUser GS. Add a sound: zip its strips, put the zip on a release, add it here.",
  "sounds": [
   {
    "id": "flute",
@@ -329,13 +329,45 @@
    "bytes": 5793713,
    "sha256": "a7960f663cfc4ca6a9590a5e56a64cfd823b285750a77c566fecacedce8140a1",
    "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-8/mellotron-berlinbass.zip"
+  },
+  {
+   "id": "modviolin",
+   "name": "Modeled Violin",
+   "version": 1,
+   "bytes": 10303150,
+   "sha256": "0e7d6d64ddd0f4fdc76fe7794427d1f9f6135d6a6b389c7313d01ccf5d3476bb",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-9/mellotron-modviolin.zip"
+  },
+  {
+   "id": "modviola",
+   "name": "Modeled Viola",
+   "version": 1,
+   "bytes": 9954298,
+   "sha256": "42bd0a955bc943b0992eeaaab2b7faa701adfe7417f18aeeb910c9736dc608e2",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-9/mellotron-modviola.zip"
+  },
+  {
+   "id": "modcello",
+   "name": "Modeled Cello",
+   "version": 1,
+   "bytes": 9149362,
+   "sha256": "2babeb6c93155f6fc8e6387403f6d96cec67d287ffed802d383f73e5bc7520b7",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-9/mellotron-modcello.zip"
+  },
+  {
+   "id": "modbass",
+   "name": "Modeled Double Bass",
+   "version": 1,
+   "bytes": 8105656,
+   "sha256": "37e3ae94930641927110be757f6c189f01b0721dd57a3b4d9dd9b59a9d258ca9",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-9/mellotron-modbass.zip"
   }
  ],
  "all": {
   "name": "Everything",
-  "bytes": 369420585,
-  "sha256": "98bcca2a10525ff48008b1d940e57120f851a941db19b1ca05827cb74b991af6",
-  "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-8/fm1-big-screen-sounds.zip"
+  "bytes": 406935547,
+  "sha256": "744c4036aec0461f54485a338594daacf79eb5d313f7e0c49967ace2d524705b",
+  "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-9/fm1-big-screen-sounds.zip"
  },
  "rich": {
   "url": "https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/download/sounds-4/GeneralUser-GS.sf2",

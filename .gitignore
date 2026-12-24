@@ -9,3 +9,5 @@ dist/
 samples/
 tools/ladder/*.dylib
 tools/ladder/*.so
+tools/bowed/bowed.dylib
+tools/bowed/bowed.so
