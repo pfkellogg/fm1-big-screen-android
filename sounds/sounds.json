@@ -1,5 +1,5 @@
 {
- "about": "FM-1 Big Screen's sounds (Android, Mac, Windows, Linux): 31 Mellotron-style sounds, 8 analog-style synth basses (tools/make_mellotron_basses.py) and the AIK Grand Piano (from the Salamander Grand Piano by Alexander Holm, CC-BY 3.0), 35 strips each, G2-F5 (043.flac-077.flac), made from scratch by tools/make_mellotron_*.py (the Taj Mahal Flute by tools/make_taj_mellotron.py), free to use in your own music; 'all' is everything in one download (and Rich = GeneralUser GS); 'rich' our copy of GeneralUser GS. Add a sound: zip its strips, put the zip on a release, add it here.",
+ "about": "FM-1 Big Screen's sounds (Android, Mac, Windows, Linux): 31 Mellotron-style sounds, 9 synth basses (8 analog-style and the FM fretless Berlin Bass, tools/make_mellotron_basses.py) and the AIK Grand Piano (from the Salamander Grand Piano by Alexander Holm, CC-BY 3.0), 35 strips each, G2-F5 (043.flac-077.flac), made from scratch by tools/make_mellotron_*.py (the Taj Mahal Flute by tools/make_taj_mellotron.py), free to use in your own music; 'all' is everything in one download (and Rich = GeneralUser GS); 'rich' our copy of GeneralUser GS. Add a sound: zip its strips, put the zip on a release, add it here.",
  "sounds": [
   {
    "id": "flute",
@@ -321,13 +321,21 @@
    "bytes": 4662369,
    "sha256": "146ef1efdf6066657f30d9d679eb85326a5dd3a052a8300bc5215dcb9bc52845",
    "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/mellotron-fatbass.zip"
+  },
+  {
+   "id": "berlinbass",
+   "name": "Berlin Bass",
+   "version": 1,
+   "bytes": 5793713,
+   "sha256": "a7960f663cfc4ca6a9590a5e56a64cfd823b285750a77c566fecacedce8140a1",
+   "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-8/mellotron-berlinbass.zip"
   }
  ],
  "all": {
   "name": "Everything",
-  "bytes": 363626147,
-  "sha256": "313d3937558a4cdf98a99dc3331412d24ed479f707b94d4ed21f1217cb78bd3c",
-  "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-7/fm1-big-screen-sounds.zip"
+  "bytes": 369420585,
+  "sha256": "98bcca2a10525ff48008b1d940e57120f851a941db19b1ca05827cb74b991af6",
+  "url": "https://github.com/pfkellogg/fm1-big-screen-android/releases/download/sounds-8/fm1-big-screen-sounds.zip"
  },
  "rich": {
   "url": "https://github.com/pfkellogg/fm1-mirror-spyglass-android/releases/download/sounds-4/GeneralUser-GS.sf2",
