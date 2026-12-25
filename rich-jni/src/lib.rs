@@ -82,3 +82,18 @@ pub extern "system" fn Java_com_pfkellogg_fm1mirror_Rich_nRender(env: JNIEnv, _:
     }
     let _ = env.set_float_array_region(&out, 0, &r.mono);
 }
+
+/// Any channel message (the Band: drums on channel 10, base on 2, piano on 1): status byte with its channel, two data
+/// bytes. Note-ons and offs too, so one synth plays a whole band.
+#[no_mangle]
+pub extern "system" fn Java_com_pfkellogg_fm1mirror_Rich_nMidi(_: JNIEnv, _: JClass, h: jlong, status: jint, d1: jint, d2: jint) {
+    if let Some(r) = rich(h) {
+        let ch = status & 0x0F;
+        let cmd = status & 0xF0;
+        match cmd {
+            0x90 if d2 > 0 => r.synth.note_on(ch, d1 & 127, d2 & 127),
+            0x80 | 0x90 => r.synth.note_off(ch, d1 & 127),
+            _ => r.synth.process_midi_message(ch, cmd, d1 & 127, d2 & 127),
+        }
+    }
+}

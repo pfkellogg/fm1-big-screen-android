@@ -44,6 +44,7 @@ final class Rich {
     private static native void nNoteOff(long h, int key);
     private static native void nAllOff(long h);
     private static native void nRender(long h, float[] out, int n, float gain);
+    private static native void nMidi(long h, int status, int d1, int d2);
 
     /** The instrument picked (null: Auto, which follows the FM-1's sound name); the FM-1's sound name now. */
     static volatile Integer pick;
@@ -194,6 +195,11 @@ final class Rich {
 
     void allOff() {
         if (h != 0) nAllOff(h);
+    }
+
+    /** Any channel message (the Band: drums on channel 10, base on 2, piano on 1). */
+    void midi(int status, int d1, int d2) {
+        if (h != 0) nMidi(h, status, d1, d2);
     }
 
     /** `n` mono samples (±1) into `out`. */
