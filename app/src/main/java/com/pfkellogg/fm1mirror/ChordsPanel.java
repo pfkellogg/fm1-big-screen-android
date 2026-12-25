@@ -137,12 +137,16 @@ final class ChordsPanel {
         status = text("90 BPM", 16, Color.WHITE);
         play.addView(status);
         play.addView(small("+", v -> { bpm = Math.min(200, bpm + 5); refresh(); }, tr("Faster")));
-        play.addView(small(tr("Clear"), v -> { stop(); steps.clear(); refresh(); }, null));
         view.addView(play);
-        view.addView(small(tr("Save as a MIDI file\u2026"), v -> {
+        // Clear sits with Save: on the play row it had no room left and stood its letters on end
+        LinearLayout save = row();
+        save.addView(small(tr("Save as a MIDI file\u2026"), v -> {
             if (steps.isEmpty()) return;
-            host.saveMidi(ChordTheory.midiFile(steps, bpm, inversion, octave, bass), "FM-1 Big Screen chords " + (System.currentTimeMillis() / 1000) + ".mid");
+            String when = new java.text.SimpleDateFormat("yyyy-MM-dd HH.mm", java.util.Locale.US).format(new java.util.Date());
+            host.saveMidi(ChordTheory.midiFile(steps, bpm, inversion, octave, bass), "FM-1 Big Screen chords " + when + ".mid");
         }, null));
+        save.addView(small(tr("Clear"), v -> { stop(); steps.clear(); refresh(); }, null));
+        view.addView(save);
 
         view.addView(heading(tr("Match what I played")));
         LinearLayout m = row();
@@ -222,13 +226,17 @@ final class ChordsPanel {
                 Button b = new Button(c);
                 b.setAllCaps(false);
                 b.setText(s.chord.name() + " \u00B7 " + s.beats);
+                b.setSingleLine(true);
+                b.setMinWidth(dp(64));
+                b.setMinimumWidth(dp(64));
+                b.setPadding(dp(10), 0, dp(10), 0);
                 b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
                 b.setTextColor(Color.WHITE);
                 b.setBackground(look(k == playingStep ? 0xffc8a000 : colour(s.chord), false));
                 b.setContentDescription(s.chord.name() + ", " + s.beats + " " + tr("beats") + ". " + tr("Tap: change its length. Hold: remove it."));
                 b.setOnClickListener(v -> { s.beats = s.beats >= 8 ? 1 : s.beats * 2; refresh(); });
                 b.setOnLongClickListener(v -> { steps.remove(k); if (playingStep >= steps.size()) stop(); refresh(); return true; });
-                f.addView(b, margins(dp(64), dp(48)));
+                f.addView(b, margins(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
             }
             progression.addView(f);
             progression.addView(text(tr("Tap a chord: 1, 2, 4 or 8 beats. Hold it: remove it."), 13, 0xffa0a0a0));
@@ -453,6 +461,7 @@ final class ChordsPanel {
         Button b = new Button(c);
         b.setAllCaps(false);
         b.setText(s);
+        b.setSingleLine(true);
         b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         b.setTextColor(Color.WHITE);
         b.setBackground(look(0xff2f3540, false));
