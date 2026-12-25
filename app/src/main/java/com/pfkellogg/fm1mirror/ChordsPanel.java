@@ -37,10 +37,16 @@ final class ChordsPanel {
         String tr(String s);
         void saveMidi(byte[] file, String name);
         boolean connected();
+        /** Ask for a music file (MP3, M4A, WAV, FLAC, OGG): `got` gets its Uri, on the screen's thread. */
+        default void pickAudio(java.util.function.Consumer<android.net.Uri> got) {}
+        /** Ask for the microphone once: `granted` runs (on the screen's thread) when it's allowed. */
+        default void askMic(Runnable granted) {}
+        /** The FM-1's link is a Felucca-family firmware (screen keys on channel 16): see MainActivity.toFm1 */
+        default void bandMidi(byte[] m) { midi(m); }
     }
 
-    private static final int ORANGE = 0xffd68434, BLUE = 0xff4676c8, GREY = 0xff6e6e6e, GOLD = 0xffffd60a;
-    private static final int[] ROLE_COLOUR = {0xffffc428, 0xff5ad278, 0xff6ea0ff, 0xffeb5050};
+    static final int ORANGE = 0xffd68434, BLUE = 0xff4676c8, GREY = 0xff6e6e6e, GOLD = 0xffffd60a;
+    static final int[] ROLE_COLOUR = {0xffffc428, 0xff5ad278, 0xff6ea0ff, 0xffeb5050};
 
     private final Context c;
     private final Host host;
@@ -75,7 +81,7 @@ final class ChordsPanel {
         build();
     }
 
-    private String tr(String s) {
+    String tr(String s) {
         return host.tr(s);
     }
 
@@ -243,7 +249,7 @@ final class ChordsPanel {
         }
     }
 
-    private int colour(ChordTheory.Chord ch) {
+    int colour(ChordTheory.Chord ch) {
         int k = ch.kind();
         return k == ChordTheory.MAJOR ? ORANGE : k == ChordTheory.MINOR ? BLUE : GREY;
     }
@@ -416,11 +422,11 @@ final class ChordsPanel {
 
     // ---------------------------------------------------------------- little helpers
 
-    private int dp(float v) {
+    int dp(float v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics());
     }
 
-    private GradientDrawable look(int colour, boolean outlined) {
+    GradientDrawable look(int colour, boolean outlined) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(colour);
         g.setCornerRadius(dp(6));
@@ -428,20 +434,20 @@ final class ChordsPanel {
         return g;
     }
 
-    private ViewGroup.MarginLayoutParams margins(int w, int h) {
+    ViewGroup.MarginLayoutParams margins(int w, int h) {
         ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(w, h);
         lp.setMargins(dp(3), dp(3), dp(3), dp(3));
         return lp;
     }
 
-    private LinearLayout row() {
+    LinearLayout row() {
         LinearLayout r = new LinearLayout(c);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
         return r;
     }
 
-    private TextView text(String s, float size, int colour) {
+    TextView text(String s, float size, int colour) {
         TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size);
@@ -450,14 +456,14 @@ final class ChordsPanel {
         return t;
     }
 
-    private TextView heading(String s) {
+    TextView heading(String s) {
         TextView t = text(s, 18, Color.WHITE);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setPadding(0, dp(14), 0, dp(2));
         return t;
     }
 
-    private Button small(String s, View.OnClickListener l, String spoken) {
+    Button small(String s, View.OnClickListener l, String spoken) {
         Button b = new Button(c);
         b.setAllCaps(false);
         b.setText(s);
@@ -481,7 +487,7 @@ final class ChordsPanel {
         void on(boolean v);
     }
 
-    private CheckBox check(String s, boolean v, OnCheck l) {
+    CheckBox check(String s, boolean v, OnCheck l) {
         CheckBox b = new CheckBox(c);
         b.setText(s);
         b.setTextColor(Color.WHITE);
