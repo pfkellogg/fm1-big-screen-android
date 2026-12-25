@@ -49,7 +49,7 @@ final class ChordsPanel {
     static final int[] ROLE_COLOUR = {0xffffc428, 0xff5ad278, 0xff6ea0ff, 0xffeb5050};
 
     private final Context c;
-    private final Host host;
+    final Host host;
     private final Handler main = new Handler();
     final LinearLayout view;
 
@@ -238,7 +238,7 @@ final class ChordsPanel {
                 b.setPadding(dp(10), 0, dp(10), 0);
                 b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
                 b.setTextColor(Color.WHITE);
-                b.setBackground(look(k == playingStep ? 0xffc8a000 : colour(s.chord), false));
+                b.setBackground(look(k == playingStep || k == bandStep ? 0xffc8a000 : colour(s.chord), false));
                 b.setContentDescription(s.chord.name() + ", " + s.beats + " " + tr("beats") + ". " + tr("Tap: change its length. Hold: remove it."));
                 b.setOnClickListener(v -> { s.beats = s.beats >= 8 ? 1 : s.beats * 2; refresh(); });
                 b.setOnLongClickListener(v -> { steps.remove(k); if (playingStep >= steps.size()) stop(); refresh(); return true; });
@@ -297,6 +297,34 @@ final class ChordsPanel {
         if (addOnTap) steps.add(new ChordTheory.Step(ch, 4));
         refresh();
     }
+
+    // ---------------------------------------------------------------- for the Band, the analyzer and the courses
+
+    /** The progression as it is now (a copy). */
+    List<ChordTheory.Step> steps() { List<ChordTheory.Step> v = new ArrayList<>(); for (ChordTheory.Step s : steps) v.add(new ChordTheory.Step(s.chord, s.beats)); return v; }
+    int bpm() { return bpm; }
+    int inversion() { return inversion; }
+    int octave() { return octave; }
+    /** The step the Band is playing (lit in the progression), or -1. */
+    void bandAt(int i) { if (i != bandStep) { bandStep = i; view.post(this::refresh); } }
+    private int bandStep = -1;
+    /** Make these the progression, at this tempo, in this key (the analyzer's Use these chords). */
+    void setProgression(List<ChordTheory.Step> v, int bpm, ChordTheory.Key key) {
+        stop(); allOff();
+        steps.clear(); steps.addAll(v);
+        this.bpm = Math.max(40, Math.min(200, bpm));
+        home = key; shown = key;
+        refresh();
+    }
+    /** A chord heard for a moment (the analyzer's timeline). */
+    void hear(ChordTheory.Chord ch) {
+        stop(); allOff();
+        current = ch;
+        on(ch.voicing(inversion, octave, bass));
+        view.postDelayed(this::allOff, 1200);
+    }
+    /** Extra sections under the progression (the Band, Analyze a song, the courses): added by MainActivity. */
+    void addSection(View v) { view.addView(v); }
 
     // ---------------------------------------------------------------- sound
 
@@ -483,7 +511,7 @@ final class ChordsPanel {
         return b;
     }
 
-    private interface OnCheck {
+    interface OnCheck {
         void on(boolean v);
     }
 
