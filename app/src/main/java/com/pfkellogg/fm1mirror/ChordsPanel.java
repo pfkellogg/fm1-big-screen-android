@@ -41,8 +41,12 @@ final class ChordsPanel {
         default void pickAudio(java.util.function.Consumer<android.net.Uri> got) {}
         /** Ask for the microphone once: `granted` runs (on the screen's thread) when it's allowed. */
         default void askMic(Runnable granted) {}
+        /** Download the Rich sounds (the band's drums and base), then run `done` */
+        default void getRich(Runnable done) {}
         /** The FM-1's link is a Felucca-family firmware (screen keys on channel 16): see MainActivity.toFm1 */
         default void bandMidi(byte[] m) { midi(m); }
+        /** A chord training question: heard, but kept out of the spyglass (its chord name would give the answer away) */
+        default void quizMidi(byte[] m) { bandMidi(m); }
     }
 
     static final int ORANGE = 0xffd68434, BLUE = 0xff4676c8, GREY = 0xff6e6e6e, GOLD = 0xffffd60a;

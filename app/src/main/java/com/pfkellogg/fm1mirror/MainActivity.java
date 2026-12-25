@@ -1857,7 +1857,10 @@ public class MainActivity extends Activity {
     private long clampAskedAt;
     private Button clampButton;
     private TextView clampLight, clampBadge;
-    private static final int REQ_BIRD = 4711, REQ_SOUND = 4712, REQ_CHORDS_MIDI = 4713;
+    private static final int REQ_BIRD = 4711, REQ_SOUND = 4712, REQ_CHORDS_MIDI = 4713, REQ_CHORDS_AUDIO = 4714;
+    /** Chords: the analyzer waiting for its music file, and a course waiting for the microphone */
+    private java.util.function.Consumer<Uri> pickedAudio;
+    private Runnable micGranted;
     /** A sound file made with Sample Maker (aikellogg.com/#/sample-maker) or any mellotron-<id>.zip. */
     private void pickSoundFile() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -1905,6 +1908,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == REQ_CHORDS_AUDIO) {
+            java.util.function.Consumer<Uri> got = pickedAudio;
+            pickedAudio = null;
+            if (result == RESULT_OK && data != null && data.getData() != null && got != null) got.accept(data.getData());
+            return;
+        }
         if (code == REQ_CHORDS_MIDI) {
             byte[] f = chordsFile;
             chordsFile = null;
@@ -2550,6 +2559,11 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         if (code == 7 && Ble.allowed(this)) findBle();
+        if (code == 10) {
+            Runnable r = micGranted;
+            micGranted = null;
+            if (r != null && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) r.run();
+        }
     }
 
     private void step1() {
@@ -2977,7 +2991,10 @@ public class MainActivity extends Activity {
         }, "Birds download").start();
     }
 
-    private void downloadRich() {
+    private void downloadRich() { downloadRich(null); }
+
+    /** `then` null: play the Rich sounds straight away; else run it instead (the band, which keeps the chosen sound) */
+    private void downloadRich(Runnable then) {
         android.app.ProgressDialog wait = new android.app.ProgressDialog(this);
         wait.setTitle(tr("Rich sounds"));
         wait.setMessage(tr("Downloading GeneralUser GS (32 MB)…"));
@@ -3001,6 +3018,7 @@ public class MainActivity extends Activity {
                             .setPositiveButton("OK", null).show();
                     return;
                 }
+                if (then != null) { then.run(); return; }
                 setMellotron(Rich.ID);                            // play it straight away
                 android.widget.Toast.makeText(this, tr("Rich sounds are ready: pick them in the Sound menu"), android.widget.Toast.LENGTH_LONG).show();
             });
@@ -3561,16 +3579,44 @@ public class MainActivity extends Activity {
                 else toFm1(m, 0);
                 if (glass != null) glass.postInvalidate();
             }
+            @Override public void quizMidi(byte[] m) {
+                // as midi(), but not fed to `played`: the spyglass would name the chord and give the answer away
+                Played.Tap t = played.keys.tap;                    // (a synth listening to the keys, Juno, still hears it)
+                if (t != null) t.feed(m, 0, m.length);
+                if (inputs != null) inputs.virtual(route(), m);
+                else toFm1(m, 0);
+            }
             @Override public int[] keysDown() { return played.keysDown(); }
             @Override public String tr(String s) { return I18n.tr(s); }
             @Override public boolean connected() { return link != null; }
             @Override public void saveMidi(byte[] file, String name) { saveChordsMidi(file, name); }
+            @Override public void pickAudio(java.util.function.Consumer<Uri> got) {
+                pickedAudio = got;
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
+                try { startActivityForResult(i, REQ_CHORDS_AUDIO); }
+                catch (Exception e) { pickedAudio = null; Toast.makeText(MainActivity.this, tr("No file picker on this device"), Toast.LENGTH_LONG).show(); }
+            }
+            @Override public void getRich(Runnable done) { downloadRich(done); }
+            @Override public void askMic(Runnable granted) {
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { granted.run(); return; }
+                micGranted = granted;
+                requestPermissions(new String[] {android.Manifest.permission.RECORD_AUDIO}, 10);
+            }
         });
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setScrollbarFadingEnabled(false);
+        // the sections under the progression, as on the desktop (Chords, press H)
+        Band band = new Band(this, cp);
+        Analyze analyze = new Analyze(this, cp);
+        ChordTraining training = new ChordTraining(this, cp);
+        MelodyCourse melody = new MelodyCourse(this, cp);
+        cp.addSection(band.view());
+        cp.addSection(analyze.view());
+        cp.addSection(training.view());
+        cp.addSection(melody.view());
         sv.addView(cp.view);
         AlertDialog d = dialog().setTitle(tr("Chords")).setView(sv).setNegativeButton(tr("Close"), null).create();
-        d.setOnDismissListener(x -> cp.close());
+        d.setOnDismissListener(x -> { band.stop(); analyze.stop(); training.stop(); melody.stop(); cp.close(); });
         d.show();
         cp.opened();
     }
