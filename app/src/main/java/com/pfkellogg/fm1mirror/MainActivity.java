@@ -172,6 +172,9 @@ public class MainActivity extends Activity {
     /** Macros (Macros.java): one tap does many presses; the one running, and the family the user picked when the
      *  FM-1 didn't say what it runs (SHRUB often doesn't). */
     private Button macrosButton;
+    /** Chords (ChordsPanel): the chord helper, as the desktop's Chords panel; the MIDI file waiting to be saved. */
+    private Button chordsButton;
+    private byte[] chordsFile;
     private Macros.Run macroRun;
     /** The bug button and the debugger in the Big Screen's place (Debug.java). */
     private Cards.BugButton bug;
@@ -301,6 +304,9 @@ public class MainActivity extends Activity {
         macrosButton = button(tr("Macros"), v -> macrosMenu());   // one tap does many presses (as the desktop's Macros panel)
         macrosButton.setContentDescription(tr("Macros: one tap does many presses"));
         cardFm1.flow.addView(macrosButton);
+        chordsButton = button(tr("Chords"), v -> chordsMenu());   // the chords of any key, a progression, MIDI file (as the desktop's)
+        chordsButton.setContentDescription(tr("Chords: the chords of any key, played on the FM-1"));
+        cardFm1.flow.addView(chordsButton);
         try {
             bundled = Codec.buildId(new String(asset("FM1_BIG_SCREEN_V14.build-identity.json")));
         } catch (IOException ignored) {
@@ -1851,7 +1857,7 @@ public class MainActivity extends Activity {
     private long clampAskedAt;
     private Button clampButton;
     private TextView clampLight, clampBadge;
-    private static final int REQ_BIRD = 4711, REQ_SOUND = 4712;
+    private static final int REQ_BIRD = 4711, REQ_SOUND = 4712, REQ_CHORDS_MIDI = 4713;
     /** A sound file made with Sample Maker (aikellogg.com/#/sample-maker) or any mellotron-<id>.zip. */
     private void pickSoundFile() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -1899,6 +1905,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == REQ_CHORDS_MIDI) {
+            byte[] f = chordsFile;
+            chordsFile = null;
+            if (result == RESULT_OK && data != null && data.getData() != null && f != null) {
+                try (java.io.OutputStream o = getContentResolver().openOutputStream(data.getData())) {
+                    o.write(f);
+                    Toast.makeText(this, tr("Saved the MIDI file"), Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, tr("Couldn't save the MIDI file"), Toast.LENGTH_SHORT).show();
+                }
+            }
+            return;
+        }
         if (code == REQ_SOUND && result == RESULT_OK && data != null && data.getData() != null) { addSoundFile(data.getData()); return; }
         if (code != REQ_BIRD || result != RESULT_OK || data == null || data.getData() == null) return;
         final Uri uri = data.getData();
@@ -3531,6 +3550,50 @@ public class MainActivity extends Activity {
                 .setNegativeButton(tr("Close"), null);
         if (macroRun != null && macroRun.running()) d.setNeutralButton(tr("Stop"), (x, w) -> stopMacro());
         shown[0] = d.show();
+    }
+
+    /** The Chords panel in a dialog beside nothing: it scrolls, and closing it stops every chord sounding. */
+    private void chordsMenu() {
+        ChordsPanel cp = new ChordsPanel(this, new ChordsPanel.Host() {
+            @Override public void midi(byte[] m) {
+                played.keys.feed(m, 0, m.length);        // as the keyboard on the screen: the spyglass shows it too
+                if (inputs != null) inputs.virtual(route(), m);
+                else toFm1(m, 0);
+                if (glass != null) glass.postInvalidate();
+            }
+            @Override public int[] keysDown() { return played.keysDown(); }
+            @Override public String tr(String s) { return I18n.tr(s); }
+            @Override public boolean connected() { return link != null; }
+            @Override public void saveMidi(byte[] file, String name) { saveChordsMidi(file, name); }
+        });
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setScrollbarFadingEnabled(false);
+        sv.addView(cp.view);
+        AlertDialog d = dialog().setTitle(tr("Chords")).setView(sv).setNegativeButton(tr("Close"), null).create();
+        d.setOnDismissListener(x -> cp.close());
+        d.show();
+        cp.opened();
+    }
+
+    private void saveChordsMidi(byte[] file, String name) {
+        chordsFile = file;
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("audio/midi");
+        i.putExtra(Intent.EXTRA_TITLE, name);
+        try {
+            startActivityForResult(i, REQ_CHORDS_MIDI);
+        } catch (Exception e) {                          // no file picker (a Fire Stick): into the app's Music folder
+            chordsFile = null;
+            try {
+                java.io.File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_MUSIC);
+                java.io.File f = new java.io.File(dir, name);
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(file); }
+                Toast.makeText(this, tr("Saved:") + " " + f.getPath(), Toast.LENGTH_LONG).show();
+            } catch (Exception x) {
+                Toast.makeText(this, tr("Couldn't save the MIDI file"), Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     private void runMacro(Macros.Macro m) {
