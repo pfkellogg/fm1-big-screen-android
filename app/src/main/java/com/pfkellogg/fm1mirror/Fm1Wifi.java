@@ -254,6 +254,8 @@ final class Fm1Wifi implements Closeable {
         return s == 0xb0 && (m[1] == 120 || m[1] == 123);
     }
 
+    private int dupsInRow;
+
     private void read() {
         byte[] buf = new byte[2048];
         DatagramPacket p = new DatagramPacket(buf, buf.length);
@@ -279,6 +281,7 @@ final class Fm1Wifi implements Closeable {
                         }
                     } else {
                         if (r.data[0] == 2) pairWrong = true;
+                        if (r.data[0] == 0) next = -1;   // (the FM-1 doesn't know us: switched off and on, its numbers start again)
                         pairAsk = true;
                     }
                     continue;
@@ -289,8 +292,12 @@ final class Fm1Wifi implements Closeable {
                 int ahead = (n - next) & 0xFFFF;
                 if (ahead >= 0x8000) {               // one already had
                     dups++;
-                    continue;
+                    if (++dupsInRow < 32) continue;
+                    ahead = 1;                       // (32 in a row: the FM-1 started its numbers again: take this one, as
+                                                     //  after a gap, the whole screen asked for)
                 }
+                dupsInRow = 0;
+                pairAsk = false;                     // (the screen comes: let in, by PLAY held or by the code)
                 if (ahead != 0) {                    // a gap: the part in hand is spoiled
                     lost += ahead;
                     sysex.feed(new byte[] {(byte) 0x80}, 0, 1);
