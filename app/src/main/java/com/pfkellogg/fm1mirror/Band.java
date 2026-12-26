@@ -277,9 +277,11 @@ final class Band {
 
         Cards.Flow what = new Cards.Flow(ctx);
         what.addView(cp.check(tr("Drums"), drums, on -> { drums = on; snap(); }));
-        what.addView(cp.check(tr("Base"), bass, on -> { bass = on; snap(); }));
+        android.view.View bassBox = cp.check(tr("Bass"), bass, on -> { bass = on; snap(); });
+        bassBox.setContentDescription(tr("Base"));   // (written Bass; spoken "base", as the instrument, not the fish)
+        what.addView(bassBox);
         TextView chordsOnLabel = cp.text(tr("Chords on"), 16, 0xffd0d0d0);
-        chordsOnLabel.setPadding(cp.dp(16), cp.dp(10), cp.dp(4), 0);   // (apart from the Base box, level with the buttons)
+        chordsOnLabel.setPadding(cp.dp(16), cp.dp(10), cp.dp(4), 0);   // (apart from the Bass box, level with the buttons)
         what.addView(chordsOnLabel);
         String[] places = {"FM-1", "Piano", "Off"};
         for (int i = 0; i < 3; i++) {
@@ -294,7 +296,8 @@ final class Band {
         box.addView(what);
 
         LinearLayout levels = cp.row();
-        String[] names = {"Drums", "Base", "Piano"};
+        String[] names = {"Drums", "Bass", "Piano"};
+        String[] said = {"Drums", "Base", "Piano"};   // (spoken: "base", the instrument)
         for (int i = 0; i < 3; i++) {
             final int k = i;
             levels.addView(cp.text(tr(names[i]), 13, 0xffd0d0d0));
@@ -302,7 +305,7 @@ final class Band {
             ProLook.slider(s, ctx.getResources().getDisplayMetrics().density);
             s.setMax(127);
             s.setProgress(volumes[i]);
-            s.setContentDescription(tr(names[i]));
+            s.setContentDescription(tr(said[i]));
             s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar b, int p, boolean user) { setVolume(k, p); }
                 @Override public void onStartTrackingTouch(SeekBar b) {}
