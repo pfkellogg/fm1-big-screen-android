@@ -467,7 +467,7 @@ public class MainActivity extends Activity {
         staleButton.setBackground(buttonLook(0xffffd21f, 0xffb89600));   // (the way to Knobs and Lights: yellow, as the desktop's)
         staleButton.setTextColor(Color.BLACK);
         updateButton.setBackground(buttonLook());
-        updateButton.setTextColor(Color.BLACK);
+        updateButton.setTextColor(ProLook.buttonText());
         sideBySide = prefs.getBoolean("sideBySide", false);
         locked = prefs.getBoolean("locked", false);
         unitsRow = new LinearLayout(this);               // several FM-1s: a tab each, Side by side, the lock
@@ -2726,7 +2726,7 @@ public class MainActivity extends Activity {
         slider.setProgressTintList(gold);    // gold, easy to see, like the app's other lit things
         slider.setThumbTintList(gold);
         slider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff8a8a8a));
-        slider.setScaleY(1.5f);
+        ProLook.slider(slider, getResources().getDisplayMetrics().density);
         slider.setContentDescription(tr("Juno Chorus amount"));
         slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -3934,7 +3934,7 @@ public class MainActivity extends Activity {
                         b.setAllCaps(false);
                         b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
                         b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                        b.setTextColor(Color.BLACK);
+                        b.setTextColor(ProLook.buttonText());
                         b.setTypeface(Typeface.DEFAULT_BOLD);
                         b.setBackground(buttonLook());
                         b.setPadding(dp(16), dp(8), dp(16), dp(8));
@@ -4243,7 +4243,7 @@ public class MainActivity extends Activity {
     /** Every button's look: rounded yellow, black bold text; pressed a deeper yellow; with the remote's focus on it (a
      *  TV) white with a thick blue edge, so you can see where you are. */
     private android.graphics.drawable.StateListDrawable buttonLook() {
-        return buttonLook(0xffffd60a, 0xffb89600);
+        return ProLook.button(getResources().getDisplayMetrics().density);
     }
 
     /** A button's look with its own colour (fill, edge): the Wi-Fi light is green while the FM-1 comes over Wi-Fi. */
@@ -4272,7 +4272,7 @@ public class MainActivity extends Activity {
         b.setText(s);
         b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
-        b.setTextColor(Color.BLACK);
+        b.setTextColor(ProLook.buttonText());
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setBackground(buttonLook());
         b.setStateListAnimator(null);              // (no grey shadow under it)

@@ -763,6 +763,7 @@ final class MelodyCourse {
         LinearLayout r = cp.row();
         TextView label = cp.text(tr("{n} ms a chord").replace("{n}", "" + chordMs), 14, 0xffbdbdbd);
         SeekBar s = new SeekBar(ctx);
+        ProLook.slider(s, ctx.getResources().getDisplayMetrics().density);
         s.setMax(2500);
         s.setProgress(chordMs - 1500);
         s.setContentDescription(tr("ms a chord"));

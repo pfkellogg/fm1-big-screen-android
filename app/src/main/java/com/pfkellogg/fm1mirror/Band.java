@@ -299,6 +299,7 @@ final class Band {
             final int k = i;
             levels.addView(cp.text(tr(names[i]), 13, 0xffd0d0d0));
             SeekBar s = new SeekBar(ctx);
+            ProLook.slider(s, ctx.getResources().getDisplayMetrics().density);
             s.setMax(127);
             s.setProgress(volumes[i]);
             s.setContentDescription(tr(names[i]));
@@ -316,6 +317,7 @@ final class Band {
         tl.setContentDescription(tr("FM-1 timing") + ". " + tr("If the FM-1's chords sound early or late against the drums, move this"));
         timing.addView(tl);
         SeekBar d = new SeekBar(ctx);
+        ProLook.slider(d, ctx.getResources().getDisplayMetrics().density);
         d.setMax(300);
         d.setProgress(delay + 150);
         d.setContentDescription(tr("FM-1 timing"));
