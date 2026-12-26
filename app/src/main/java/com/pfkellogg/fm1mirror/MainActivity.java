@@ -2143,7 +2143,7 @@ public class MainActivity extends Activity {
                 if (android.os.Build.VERSION.SDK_INT >= 29) {
                     String wifiName = prefs.getString("wifiName", "");
                     String js = Fm1Wifi.joinState;
-                    body(tr(wifiName.isEmpty() ? "Or over Wi-Fi, if its firmware has it: the FM-1 shows its network name and password on its screen."
+                    body(tr(wifiName.isEmpty() ? "Or over Wi-Fi, if its firmware has it: hold PLAY on the FM-1 for 2 seconds, and it shows its network name and password on its screen."
                             : js.equals("not found") ? "Over Wi-Fi: \"" + wifiName + "\" wasn't found (or the connection was refused). Is the FM-1 on, and its password right?"
                             : "Over Wi-Fi: joining \"" + wifiName + "\" when it's on…"));
                     row(button(wifiName.isEmpty() ? "Connect over Wi-Fi" : "Wi-Fi network…", v -> askWifi()));
