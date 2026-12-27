@@ -115,7 +115,7 @@ final class SlotsPage extends FrameLayout {
             hear.addView(word(chips, plain ? "Before" : "After", () -> s.optBoolean("plain") == plain, () -> slotsAct("plain", plain ? 1 : 0, 0)), lp);
         }
 
-        work.addView(text(tr("Try any, together too"), 16, GREY, false));
+        work.addView(text(tr("Effects: tap any, together too"), 16, GREY, false));
         work.addView(readyRow = new Flow(a));
         JSONArray r = fixed.getJSONArray("ready");
         for (int i = 0; i < r.length(); i++) {
@@ -290,7 +290,8 @@ final class SlotsPage extends FrameLayout {
         if (m != null) made.setText(m.optString("name") + ". " + m.optString("says"));
 
         boolean saved = s.optBoolean("saved"), broken = s.optBoolean("broken");
-        save.setText(!slot ? tr("Save") : saved ? I18n.trf("Saved in USR{}", n) : I18n.trf("Save in USR{}", n));
+        boolean touched = !s.optBoolean("original", true);        // (the slot holds something we put there)
+        save.setText(!slot ? tr("Save") : saved && !touched ? tr("Save: pick an effect first") : saved ? I18n.trf("Saved in USR{}", n) : I18n.trf("Save in USR{}", n));
         undo.setText(tr(s.optBoolean("blank") ? "Undo: empty again" : "Undo: the original back"));
         able(save, usb && slot && !job && has && (broken || !saved));
         able(undo, usb && slot && !job && (broken || !s.optBoolean("original", true)));
