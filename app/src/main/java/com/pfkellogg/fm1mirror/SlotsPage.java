@@ -51,7 +51,7 @@ final class SlotsPage extends FrameLayout {
 
     private final Flow slotRow, bringRow, songRow, readyRow, studioRow, guitarRow, faceRow;
     private final LinearLayout body, faders, work, intro, hear;
-    private final TextView says, made, note;
+    private final TextView at, says, made, note;
     private final Wave wave;
     private final Bar progress;
     private final Button save, undo;
@@ -84,6 +84,7 @@ final class SlotsPage extends FrameLayout {
             b.setMinWidth(px(150));
             slotRow.addView(b);
         }
+        col.addView(at = text("", 22, GOLD, true));               // (always in sight: the slot being worked on)
         col.addView(says = text("", 18, GREEN, true));
         col.addView(progress = new Bar(a), new LinearLayout.LayoutParams(px(460), px(14)));
 
@@ -264,7 +265,7 @@ final class SlotsPage extends FrameLayout {
         else if (getting) { t = tr("Downloading…"); c = INK; }
         else if (slots.bringing) { t = tr("Making it fit"); c = INK; }
         else if (slot && t.isEmpty() && s.optBoolean("earlier") && !s.optBoolean("blank") && !s.optBoolean("broken")) { t = tr("This slot has effects from an earlier visit. Undo brings the original back."); c = INK; }
-        else if (!slot && t.isEmpty()) { t = tr("Pick a slot."); c = INK; }
+        else if (!slot && t.isEmpty()) { t = tr("Tap the slot you want to work on."); c = INK; }
         says.setText(tr(t));
         says.setTextColor(c);
         says.setVisibility(t.isEmpty() ? GONE : VISIBLE);
@@ -289,6 +290,9 @@ final class SlotsPage extends FrameLayout {
         made.setVisibility(m == null ? GONE : VISIBLE);
         if (m != null) made.setText(m.optString("name") + ". " + m.optString("says"));
 
+        boolean named = slot && names != null && n <= names.length && recs[n - 1] != 0;
+        at.setVisibility(slot ? VISIBLE : GONE);
+        if (slot) at.setText(I18n.trf("You are working on slot {}", n) + ": " + (named ? names[n - 1] : tr("empty")) + (has && !job && !s.optBoolean("saved") ? "  \u2022  " + tr("not saved yet") : ""));
         boolean saved = s.optBoolean("saved"), broken = s.optBoolean("broken");
         boolean touched = !s.optBoolean("original", true);        // (the slot holds something we put there)
         save.setText(!slot ? tr("Save") : saved && !touched ? tr("Save: pick an effect first") : saved ? I18n.trf("Saved in USR{}", n) : I18n.trf("Save in USR{}", n));
