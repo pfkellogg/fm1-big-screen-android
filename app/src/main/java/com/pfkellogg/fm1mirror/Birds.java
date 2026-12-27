@@ -68,6 +68,13 @@ final class Birds {
     // ------------------------------------------------------------------ reading any recording
     /** a recording (MP3, M4A, Ogg, FLAC, WAV...) as mono samples at SR */
     static float[] decode(Context c, Uri uri) throws IOException {
+        int[] rate = new int[1];
+        float[] x = decodeRaw(c, uri, rate, 600);
+        return resample(x, rate[0]);
+    }
+
+    /** The same at the recording's own rate (into `was`), up to `most` seconds of it (the Slot Editor's files). */
+    static float[] decodeRaw(Context c, Uri uri, int[] was, int most) throws IOException {
         MediaExtractor ex = new MediaExtractor();
         ex.setDataSource(c, uri, null);
         int track = -1;
@@ -87,7 +94,7 @@ final class Birds {
         int total = 0;
         MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
         boolean inDone = false, outDone = false;
-        while (!outDone && total < rate * 600) {
+        while (!outDone && total < rate * most) {
             if (!inDone) {
                 int ii = dec.dequeueInputBuffer(10000);
                 if (ii >= 0) {
@@ -122,7 +129,8 @@ final class Birds {
         float[] x = new float[total];
         int at = 0;
         for (float[] p : parts) { System.arraycopy(p, 0, x, at, p.length); at += p.length; }
-        return resample(x, rate);
+        was[0] = rate;
+        return x;
     }
 
     static float[] resample(float[] x, int from) {

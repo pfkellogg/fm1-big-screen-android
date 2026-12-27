@@ -176,6 +176,35 @@ final class Mellotron {
         Log.i(TAG, "mellotron: " + n + " strips of '" + set + "' loaded in " + (android.os.SystemClock.uptimeMillis() - t0) + " ms");
     }
 
+    /** Up to 16 of a sound's recorded keys for the Slot Editor (the desktop's takes()): `got` has the key and its
+     *  first four seconds at 44.1 kHz. Returns how many keys the sound has. Slow: never on the main thread. */
+    static int takes(Context ctx, String set, java.util.function.BiConsumer<Integer, float[]> got) {
+        String stamp = Sounds.stamp(ctx, set);
+        boolean bundled = Sounds.bundled(ctx, set);
+        List<Integer> have = new ArrayList<>();
+        for (int k = LOW; k <= HIGH; k++) {
+            String f = String.format(java.util.Locale.US, "%03d.flac", k);
+            if (bundled) {
+                try (java.io.InputStream in = ctx.getAssets().open("mellotron/" + set + "/" + f)) {
+                    have.add(k);
+                } catch (java.io.IOException ignored) {
+                }
+            } else if (new java.io.File(Sounds.dir(ctx, set), f).isFile()) {
+                have.add(k);
+            }
+        }
+        int n = Math.min(16, have.size());
+        for (int i = 0; i < n; i++) {
+            int k = have.get(n == 1 ? 0 : i * (have.size() - 1) / (n - 1));
+            short[] s = strip(ctx, set, stamp, bundled, k);
+            if (s == null) continue;
+            float[] x = new float[Math.min(s.length, RATE * 4)];
+            for (int j = 0; j < x.length; j++) x[j] = s[j] / 32768f;
+            got.accept(k, x);
+        }
+        return have.size();
+    }
+
     /**
      * One strip: from the app's cache folder when it was decoded before (a fraction of a second), else decoded from
      * the assets and kept there (a small tablet decodes FLAC slowly: a whole sound took half a minute).

@@ -23,6 +23,18 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.14: the Slot Editor, for SLOOP
+
+SLOOP keeps four sounds of your own in the FM-1, in four **slots** (USR1 to USR4). The **Slots** button, under the bug, opens them:
+
+- **Pick a slot, press play and turn the effects on**, as many together as you like. You hear it at once on this device. **Before** and **After** let you compare.
+- **Put another sound here**: a sound file, the AIK Grand Piano, a Mellotron, a Rich instrument, or eight real birds, a key each. The app makes it small enough to fit, and tells you what it did.
+- **Record the FM-1**: all four tracks together become one sound in one slot.
+- **Save** puts it in the FM-1 and checks every bit of it. **Undo** brings the original back, even another day (the original is kept on the device that changed it).
+- It works by touch, and with a TV's remote.
+
+It needs the USB cable for now. The work is done by the desktop app's own code (`slots-jni`; `tools/sync_slots.sh` copies it, `tools/build_slots.sh` tests and builds it).
+
 ## New in 1.7.8: SHRUB's lesson macros follow the course
 
 - **SHRUB macros, fixed:** the macros for lessons 1, 3, 11 and 15 now press GLO three times to reach GLOBAL (SHRUB's GLO goes VOICING, MAIN OUT, then GLOBAL: they stopped on MAIN OUT before). Thanks to John Ghadimi for spotting it.

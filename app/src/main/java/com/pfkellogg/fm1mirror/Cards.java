@@ -356,4 +356,59 @@ final class Cards {
             c.drawLine(cx, cy - 6 * dp * s, cx, cy + 11 * dp * s, p);           // wing line
         }
     }
+
+    /** The Slots button, under the bug: opens the Slot Editor; on its page the same button, at the same place, with an
+     *  arrow, goes back. Four slots drawn as bars, the first one gold. */
+    static final class SlotsButton extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final float dp;
+        private final boolean back;
+
+        SlotsButton(Context c, float dp, boolean back) {
+            super(c);
+            this.dp = dp;
+            this.back = back;
+            setFocusable(true);
+            setClickable(true);
+            setContentDescription(I18n.tr(back ? "Back to the Big Screen" : "Slot Editor"));
+        }
+
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            boolean focus = isFocused(), down = isPressed();
+            float e = 1.5f * dp;
+            r.set(e / 2, e / 2, getWidth() - e / 2, getHeight() - e / 2);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(focus ? FOCUS_FILL : down ? 0xff36383f : 0xff23252a);
+            c.drawRoundRect(r, 12 * dp, 12 * dp, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(focus ? 4 * dp : e);
+            p.setColor(focus ? FOCUS_EDGE : GOLD);
+            c.drawRoundRect(r, 12 * dp, 12 * dp, p);
+            float s = getWidth() / 46f, w = getWidth();
+            int ink = focus ? DARK_INK : PILL_ON;
+            if (back) {
+                p.setColor(ink);
+                p.setStrokeWidth(4 * s);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                c.drawLine(12 * s, 23 * s, 34 * s, 23 * s, p);
+                c.drawLine(12 * s, 23 * s, 21 * s, 14 * s, p);
+                c.drawLine(12 * s, 23 * s, 21 * s, 32 * s, p);
+                return;
+            }
+            p.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < 4; i++) {
+                p.setColor(i == 0 ? GOLD : ink);
+                r.set(10 * s, (10 + i * 7) * s, w - 10 * s, (15 + i * 7) * s);
+                c.drawRoundRect(r, 2 * s, 2 * s, p);
+            }
+        }
+    }
 }

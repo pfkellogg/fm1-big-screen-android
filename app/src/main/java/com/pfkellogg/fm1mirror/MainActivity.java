@@ -179,6 +179,10 @@ public class MainActivity extends Activity {
     /** The bug button and the debugger in the Big Screen's place (Debug.java). */
     private Cards.BugButton bug;
     private FrameLayout debugView;
+    /** The Slot Editor (SlotsPage.java): its button under the bug, and its page over the whole window. */
+    private Cards.SlotsButton slotsButton;
+    private volatile SlotsPage slotsPage;
+    private ViewGroup underPage;
     private TextView debugLine, debugReport, debugLog;
     private final Runnable debugTick = new Runnable() {
         @Override public void run() {
@@ -608,6 +612,11 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP | Gravity.END);
         bl.setMargins(0, dp(64), dp(10), 0);
         stage.addView(bug, stage.indexOfChild(flashBox), bl);
+        slotsButton = new Cards.SlotsButton(this, dp(1), false);   // under the bug: the Slot Editor (SLOOP's sample slots)
+        slotsButton.setOnClickListener(v -> openSlots());
+        FrameLayout.LayoutParams sbl = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP | Gravity.END);
+        sbl.setMargins(0, dp(118), dp(10), 0);
+        if (Slots.NATIVE) stage.addView(slotsButton, stage.indexOfChild(flashBox), sbl);
         applyView();
         showPanel();
         // A TV crops the picture's edges (overscan): keep the FM-1's screen, and its bottom row, inside the safe area.
@@ -796,6 +805,16 @@ public class MainActivity extends Activity {
             if (e.getKeyCode() == android.view.KeyEvent.KEYCODE_V) { toggleSpeak(); return true; }
             if (e.getKeyCode() == android.view.KeyEvent.KEYCODE_R && speakScreen != null && speakScreen.on) { speakScreen.again(); return true; }
         }
+        SlotsPage page = slotsPage;
+        if (page != null && page.getVisibility() == View.VISIBLE) {
+            int k = e.getKeyCode();
+            boolean arrow = k >= android.view.KeyEvent.KEYCODE_DPAD_UP && k <= android.view.KeyEvent.KEYCODE_DPAD_CENTER;
+            if (arrow && page.findFocus() == null) {         // (opened with a tap: the first arrow lands on the page)
+                if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) page.land();
+                return true;
+            }
+            return super.dispatchKeyEvent(e);
+        }
         if (tv && !full) {
             int k = e.getKeyCode();
             boolean remote = k == android.view.KeyEvent.KEYCODE_DPAD_UP || k == android.view.KeyEvent.KEYCODE_DPAD_DOWN
@@ -819,6 +838,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (slotsPage != null) slotsPage.close();
         super.onDestroy();
         Juno.stop();
         if (shuttle != null) shuttle.close();
@@ -1927,6 +1947,10 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (code == SlotsPage.REQ_FILE) {
+            if (result == RESULT_OK && data != null && data.getData() != null && slotsPage != null) slotsPage.file(data.getData(), fileName(data.getData()));
+            return;
+        }
         if (code == REQ_SOUND && result == RESULT_OK && data != null && data.getData() != null) { addSoundFile(data.getData()); return; }
         if (code != REQ_BIRD || result != RESULT_OK || data == null || data.getData() == null) return;
         final Uri uri = data.getData();
@@ -1955,6 +1979,8 @@ public class MainActivity extends Activity {
 
     private void onMessage(byte[] m) {
         if (Debug.on) Debug.in(m, pixels);              // the bug button's debugger (only while it's open)
+        SlotsPage sp = slotsPage;
+        if (sp != null && sp.heard(m)) return;          // the Slot Editor's answers
         int bs = Birds.shownMsg(m);                   // Birds: the bird on show, for the spyglass
         if (bs >= 0) {
             Birds.setShown(bs);
@@ -3489,6 +3515,66 @@ public class MainActivity extends Activity {
         main.post(debugTick);
     }
 
+    /** The Slot Editor over the whole window; its Back is where the button that opened it was. */
+    private void openSlots() {
+        if (slotsPage == null) {
+            try {
+                slotsPage = new SlotsPage(this, () -> link, this::closeSlots);
+            } catch (org.json.JSONException | RuntimeException e) {
+                android.util.Log.w("FM1Mirror", "slots", e);
+                return;
+            }
+            ((FrameLayout) findViewById(android.R.id.content)).addView(slotsPage,
+                    new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        SlotsPage p = slotsPage;
+        // (a remote's or keyboard's focus never goes to what's behind the page)
+        if (p.getVisibility() != View.VISIBLE || underPage == null) {
+            underPage = (ViewGroup) ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
+            underPage.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
+        p.setVisibility(View.VISIBLE);
+        p.bringToFront();
+        p.post(() -> p.backAt(slotsButton));
+        p.shown(true);
+        p.land();
+    }
+
+    private void closeSlots() {
+        SlotsPage p = slotsPage;
+        if (p == null) return;
+        if (p.writing()) { toast(tr("Saving in the FM-1: one moment.")); return; }
+        p.shown(false);
+        p.setVisibility(View.GONE);
+        if (underPage != null) underPage.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+        slotsButton.requestFocus();
+    }
+
+    void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
+
+    /** Android calls the FM-1's USB sound a microphone: asked for, then `then`. */
+    void askMic(Runnable then) {
+        micGranted = then;
+        requestPermissions(new String[] {android.Manifest.permission.RECORD_AUDIO}, 10);
+    }
+
+    void pickSlotFile() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("audio/*");
+        try { startActivityForResult(i, SlotsPage.REQ_FILE); } catch (Exception e) { toast(tr("This device has no file picker")); }
+    }
+
+    /** A picked file's name, without its ending. */
+    private String fileName(Uri uri) {
+        String n = null;
+        try (android.database.Cursor c = getContentResolver().query(uri, new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) n = c.getString(0);
+        } catch (RuntimeException ignored) {
+        }
+        return n == null || n.isEmpty() ? "Sound" : n.replaceAll("\\.[A-Za-z0-9]+$", "");
+    }
+
     private void closeDebugger() {
         Debug.on = false;
         if (debugView != null) debugView.setVisibility(View.GONE);
@@ -3821,6 +3907,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (debugView != null && debugView.getVisibility() == View.VISIBLE) { closeDebugger(); return; }
+        if (slotsPage != null && slotsPage.getVisibility() == View.VISIBLE) { closeSlots(); return; }
         if (full) {
             setFull(false);
             return;
@@ -3922,7 +4009,7 @@ public class MainActivity extends Activity {
 
     /** A dialog whose buttons look like the app's own: black bold text on yellow, big (the system's thin blue text
      *  is hard to read). Every dialog in the app is made with this. */
-    private AlertDialog.Builder dialog() {
+    AlertDialog.Builder dialog() {
         return new AlertDialog.Builder(this) {
             @Override
             public AlertDialog create() {
@@ -4267,7 +4354,7 @@ public class MainActivity extends Activity {
         return bg;
     }
 
-    private Button button(String s, View.OnClickListener l) {
+    Button button(String s, View.OnClickListener l) {
         Button b = new Button(this);
         b.setText(s);
         b.setAllCaps(false);

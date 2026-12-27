@@ -9,3 +9,4 @@ dist/
 samples/
 tools/ladder/*.dylib
 tools/ladder/*.so
+slots-jni/target/
