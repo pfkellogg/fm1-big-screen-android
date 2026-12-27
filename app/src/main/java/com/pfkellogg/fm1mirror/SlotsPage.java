@@ -75,7 +75,7 @@ final class SlotsPage extends FrameLayout {
         col.setPadding(px(14 + edge), px(10 + edge / 2), px(66 + edge), px(10 + edge / 2));   // (the right edge is Back's)
         intro = column();
         intro.addView(text(tr("Slot Editor"), 24, GOLD, true));
-        intro.addView(text(tr("Pick a slot, press play and try the effects: you hear it here at once. Save puts it in the FM-1."), 16, GREY, false));
+        intro.addView(text(tr("USR means user: these four slots are yours to fill. SLOOP's own sounds are built in and stay as they are.") + " " + tr("Pick a slot, press play and try the effects: you hear it here at once. Save puts it in the FM-1."), 16, GREY, false));
         col.addView(intro);
         col.addView(slotRow = new Flow(a));
         for (int i = 0; i < 4; i++) {
@@ -119,19 +119,24 @@ final class SlotsPage extends FrameLayout {
         work.addView(text(tr("Effects: tap any, together too"), 16, GREY, false));
         work.addView(readyRow = new Flow(a));
         JSONArray r = fixed.getJSONArray("ready");
+        final int music = fixed.getInt("music");
+        final Flow musicRow = new Flow(a);
         for (int i = 0; i < r.length(); i++) {
             final int n = i;
-            readyRow.addView(word(chips, r.getString(i), () -> (s.optInt("ready") >> n & 1) == 1, () -> slotsAct("try", n, 0)));
+            (i < music ? readyRow : musicRow).addView(word(chips, r.getString(i), () -> (s.optLong("ready") >> n & 1) == 1, () -> slotsAct("try", n, 0)));
         }
         Button none = word(chips, "No effects", () -> false, () -> slotsAct("clear", 0, 0));
         chips.add(() -> able(none, !s.optBoolean("none", true)));
         readyRow.addView(none);
+        work.addView(text(tr("Music: one key plays the style"), 16, GREY, false));
+        work.addView(musicRow);
         JSONArray k = fixed.getJSONArray("rack");
         int studio = fixed.getInt("studio");
         studioRow = new Flow(a);
         guitarRow = new Flow(a);
         for (int i = 0; i < k.length(); i++) {
             final int kind = i + 1;
+            if (k.getString(i).equals("George")) continue;          // (taken out of the Slot Editor; the others keep their numbers)
             (i < studio ? studioRow : guitarRow).addView(word(chips, k.getString(i), () -> (s.optLong("rack") >> kind & 1) == 1, () -> slotsAct("pick", kind, 0)));
         }
         work.addView(text(tr("Studio Effects"), 16, GREY, false));
@@ -439,6 +444,13 @@ final class SlotsPage extends FrameLayout {
             names.add(tr("Get the AIK Grand Piano (a download)"));
             does.add(() -> get(() -> {
                 for (Sounds.Pack p : Sounds.list()) if (p.id.equals("piano")) { Sounds.download(act, p); return; }
+                throw new java.io.IOException("not in the list");
+            }));
+        }
+        if (!Sounds.installed(act).contains("sitar")) {
+            names.add(tr("Get the Sitar (a download)"));
+            does.add(() -> get(() -> {
+                for (Sounds.Pack p : Sounds.list()) if (p.id.equals("sitar")) { Sounds.download(act, p); return; }
                 throw new java.io.IOException("not in the list");
             }));
         }

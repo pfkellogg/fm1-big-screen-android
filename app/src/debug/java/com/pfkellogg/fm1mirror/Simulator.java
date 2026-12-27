@@ -16,6 +16,7 @@ import java.io.IOException;
 public class Simulator extends MidiDeviceService {
     private volatile long heard;
     private Thread painter;
+    private final FakeSlots slots = new FakeSlots();
 
     @Override
     public MidiReceiver[] onGetInputPortReceivers() {
@@ -35,6 +36,11 @@ public class Simulator extends MidiDeviceService {
                 painter = new Thread(this::paint, "simulator");
                 painter.start();
             }
+            return;
+        }
+        if (m.length > 5 && m[1] == 0x7d && m[2] == 'F' && m[3] == 'L') {
+            byte[] b = slots.answer(m);
+            if (b != null) send(b);
             return;
         }
         Codec.Reply r = Codec.parse(m);

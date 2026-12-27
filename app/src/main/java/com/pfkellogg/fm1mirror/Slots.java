@@ -267,7 +267,7 @@ final class Slots {
 
     /** One of Big Screen's own sounds. */
     void bringSound(String id) {
-        bring(Mellotron.nameOf(id), false, () -> Mellotron.takes(ctx, id, (k, x) -> take(k, x, 44100)));
+        bring(Mellotron.nameOf(id).replaceFirst("^Mellotron ", ""), false, () -> Mellotron.takes(ctx, id, (k, x) -> take(k, x, 44100)));
     }
 
     /** One of Rich's 128 instruments: sixteen keys, three seconds each. */

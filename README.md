@@ -23,6 +23,17 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.15: music styles and new places in the Slot Editor
+
+For an FM-1 with SLOOP. The same as the computer version's 1.4.23, by touch:
+
+- **Seventeen music styles**: one key plays your sound in that style's rhythm. Reggae, Reggaeton, Salsa, Tango, Bolero, Waltz, Disco, Rap, R&B, Soul, Jazz, Country, Honky-tonk, Rockabilly, Heavy metal, Chamber music and Opera.
+- **New places**: Arena, Small club and Woodstock. (Giant bird is gone.)
+- **Mix anything**: places, music, Studio Effects and guitars all work together. Tap a button again to turn it off.
+- The **Sitar** can be downloaded from **Put another sound here**. The guitar Stevie is now **Stevie Ray**.
+- A music style plays once each time you press a key, so the app keeps fewer, longer recordings for it.
+- Only on the computer for now: **Who plays together?**, **Play it on the FM-1**, and the map of the FM-1's memory.
+
 ## New in 1.7.14: the Slot Editor, for SLOOP
 
 SLOOP keeps four sounds of your own in the FM-1, in four **slots** (USR1 to USR4). The **Slots** button, under the bug, opens them:

@@ -159,7 +159,7 @@ impl Editor {
 fn fixed() -> serde_json::Value {
     json!({
         "knobs": KNOBS.iter().map(|k| json!({"n": k.0, "lo": k.1, "hi": k.2, "at": k.3, "tip": k.4})).collect::<Vec<_>>(),
-        "ready": READY.iter().map(|r| r.0).collect::<Vec<_>>(),
+        "ready": READY.iter().map(|r| r.0).collect::<Vec<_>>(), "music": slotfx::MUSIC,
         "rack": (1..=rack::LAST).map(rack::name).collect::<Vec<_>>(), "studio": rack::STUDIO.len(),
     })
 }
