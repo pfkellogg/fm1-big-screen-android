@@ -201,9 +201,9 @@ final class Slots {
         return state.contains("\"job\":") && !state.contains("\"job\":null");
     }
 
-    /** The cable: over Bluetooth it would take minutes; over Wi-Fi it isn't tested yet. */
+    /** The cable or the FM-1's own Wi-Fi (over Bluetooth it would take minutes). */
     static boolean usable(Fm1Port p) {
-        return p != null && p.wifi == null && (p.info == null || !Ble.isBluetooth(p.info));
+        return p != null && (p.info == null || !Ble.isBluetooth(p.info));
     }
 
     // ---- hearing it, out of this device

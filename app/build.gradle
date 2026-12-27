@@ -41,12 +41,15 @@ android {
     }
     buildTypes {
         release {
+            manifestPlaceholders = [appLabel: "FM-1 Big Screen + Spyglass", appIcon: "@mipmap/ic_launcher"]
             signingConfig keys.storeFile ? signingConfigs.release : null
         }
         // A debug build installs beside the real app; it can be played from the computer for demo videos (see Demo.java)
         debug {
             applicationIdSuffix ".demo"
             versionNameSuffix "-demo"
+            // (a name and a color of its own: the two are told apart on the home screen)
+            manifestPlaceholders = [appLabel: "SLOT TEST", appIcon: "@drawable/ic_test"]
         }
     }
     sourceSets {

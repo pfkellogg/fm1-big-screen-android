@@ -257,9 +257,9 @@ final class SlotsPage extends FrameLayout {
         worked = job;
         String t = s.optString("says", "");
         int c = s.optBoolean("bad") ? RED : GREEN;
-        if (job) { t = I18n.trf(s.optBoolean("writing") ? "Saving in USR{}. Leave the cable in." : "Reading USR{} from the FM-1", n); c = INK; }
-        else if (p == null) { t = tr("Plug the FM-1 in with its cable."); c = INK; }
-        else if (!usb) { t = tr("The Slot Editor needs the USB cable for now."); c = INK; }
+        if (job) { t = I18n.trf(s.optBoolean("writing") ? "Saving in USR{}. Keep the FM-1 connected." : "Reading USR{} from the FM-1", n); c = INK; }
+        else if (p == null) { t = tr("Connect the FM-1: its cable, or its Wi-Fi."); c = INK; }
+        else if (!usb) { t = tr("The Slot Editor needs the USB cable or the FM-1's Wi-Fi: Bluetooth is too slow for it."); c = INK; }
         else if (names == null) { t = tr("Looking for your slots. They work with the SLOOP firmware."); c = INK; }
         else if (getting) { t = tr("Downloading…"); c = INK; }
         else if (slots.bringing) { t = tr("Making it fit"); c = INK; }
