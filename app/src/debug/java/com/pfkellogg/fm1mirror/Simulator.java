@@ -25,8 +25,39 @@ public class Simulator extends MidiDeviceService {
             @Override
             public void onSend(byte[] data, int offset, int count, long timestamp) {
                 sysex.feed(data, offset, count);
+                count(data, offset, count);
             }
         }};
+    }
+
+    private int starts, clocks, notesOn, notesOff;
+    private long lastClock, longest, shortest;
+
+    /** What a keyboard's clock and notes come to (FakeClock sends them): told at each STOP. */
+    private void count(byte[] d, int offset, int count) {
+        long now = System.nanoTime();
+        for (int i = offset; i < offset + count; i++) {
+            int b = d[i] & 0xff;
+            if (b == 0xfa) {
+                starts = 1;
+                clocks = notesOn = notesOff = 0;
+                lastClock = longest = 0;
+                shortest = Long.MAX_VALUE;
+            } else if (b == 0xf8) {
+                clocks++;
+                if (lastClock != 0) {
+                    longest = Math.max(longest, now - lastClock);
+                    shortest = Math.min(shortest, now - lastClock);
+                }
+                lastClock = now;
+            } else if ((b & 0xf0) == 0x90) {
+                notesOn++;
+                if (starts == 0) android.util.Log.i("ClockTest", "FM-1 got a note, no START yet: " + notesOn + " notes on, " + clocks + " clock");
+            } else if ((b & 0xf0) == 0x80) notesOff++;
+            else if (b == 0xfc)
+                android.util.Log.i("ClockTest", "FM-1 got: " + starts + " start, " + clocks + " clock, " + notesOn + " notes on, " + notesOff
+                        + " notes off, 1 stop; pulses " + shortest / 1000 / 1000.0 + " to " + longest / 1000 / 1000.0 + " ms apart");
+        }
     }
 
     private synchronized void message(byte[] m) {

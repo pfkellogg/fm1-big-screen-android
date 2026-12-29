@@ -290,7 +290,9 @@ Open firmware, and **Recovery & force update › Restore original V15** the firm
     e.g. 3 for [ChoralRoot's MIDI Keys](https://github.com/pfkellogg/ChoralRootFM1/blob/big-screen/BIG_SCREEN.md#playing-it-from-a-usb-keyboard),
     its chord engine from the keyboard), or **as they come**, for a sequencer playing the FM-1's tracks on their
     own channels.
-  - Clock goes through too. SysEx never does: that's how the FM-1 is updated.
+  - **Clock goes through too**, with start and stop, to the FM-1 (up to 1.7.15 only where Android has no MIDI service, such as an onn box:
+    on a Fire Stick, tablet or phone it was dropped). The FM-1 follows it when its firmware is set to: on SLOOP, **GLO > SYSTEM > SYNC** to
+    **USB**. SysEx never does: that's how the FM-1 is updated.
 - **The title** names the firmware the FM-1 says it runs (**SLOOP 2.8.4**), from 1.4.1. Firmware that doesn't say, like M-VAVE's Open, keeps the usual title.
 - **Your keyboard's own controls, beside the FM-1's screen** (1.6.35; the screen stays the same size): a **MiniLab 3** is
   taken by itself when it's plugged in (untick it in **MIDI** and it stays off until it's plugged in again): its 8 knobs

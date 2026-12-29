@@ -333,13 +333,18 @@ final class Inputs {
                 Played.Stream stream = d.played.stream(d.name);
                 final boolean transport = Controls.isTransport(d.name, k);
                 final Controls.Stream shown = k == 0 || transport ? d.controls.new Stream(transport) : null;
+                final MidiSplit split = new MidiSplit();
                 port.connect(new MidiReceiver() {
                     @Override
                     public void onSend(byte[] data, int offset, int count, long timestamp) {
                         Set<String> to = d.targets;
                         if (shown != null && shown.feed(data, offset, count) && to != null) touched = d.name;
                         if (transport) return;   // (a Keystation's Play, Stop...: shown, not notes to play)
-                        if (to != null) forward(d.name, to, data, offset, count);
+                        split.feed(data, offset, count);
+                        if (to != null) {
+                            clock(d.name, to, split.clock);
+                            forward(d.name, to, split.rest, 0, split.rest.length);
+                        }
                         stream.feed(data, offset, count);
                     }
                 });
@@ -380,7 +385,29 @@ final class Inputs {
     }
 
     /**
-     * What goes on to the TO devices: everything but clock and the like, and SysEx; to an FM-1 on channel 1, where
+     * The keyboard's clock and transport (start, stop), as they came, to the FM-1s it plays: they follow it when their
+     * firmware is set to (SLOOP: GLO > SYSTEM > SYNC = USB). The other TO devices and the app's own sounds don't get it.
+     */
+    private void clock(String from, Set<String> to, byte[] c) {
+        if (c.length == 0) return;
+        for (String t : to) {
+            if (t.equals(from)) continue;
+            if (t.equals(FM1)) {
+                java.util.function.BiConsumer<byte[], Integer> out = fm1Out;
+                if (out != null) out.accept(c.clone(), 0);
+            } else if (isFm1(t)) {
+                MidiInputPort in = sinks.get(t);
+                if (in == null) continue;
+                try {
+                    in.send(c, 0, c.length);
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    /**
+     * What goes on to the TO devices: everything but clock and the like (see clock), and SysEx; to an FM-1 on channel 1, where
      * it listens; never back to the device it came from.
      */
     private void forward(String from, Set<String> to, byte[] data, int offset, int count) {

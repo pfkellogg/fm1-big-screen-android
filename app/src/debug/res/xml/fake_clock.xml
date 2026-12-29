@@ -1,0 +1,5 @@
+<devices>
+    <device manufacturer="Pretend" product="Clock Keys" name="Clock Keys">
+        <output-port name="MIDI" />
+    </device>
+</devices>

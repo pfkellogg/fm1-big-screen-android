@@ -35,5 +35,15 @@
             </intent-filter>
             <meta-data android:name="android.media.midi.MidiDeviceService" android:resource="@xml/fake_keystation" />
         </service>
+        <service
+            android:name=".FakeClock"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_MIDI_DEVICE_SERVICE">
+            <intent-filter>
+                <action android:name="android.media.midi.MidiDeviceService" />
+            </intent-filter>
+            <meta-data android:name="android.media.midi.MidiDeviceService" android:resource="@xml/fake_clock" />
+        </service>
     </application>
 </manifest>

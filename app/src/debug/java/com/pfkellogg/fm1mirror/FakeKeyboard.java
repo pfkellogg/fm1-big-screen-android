@@ -21,6 +21,11 @@ public class FakeKeyboard extends MidiDeviceService {
         send(0, 0xb0, cc[i % cc.length], i % cc.length == 11 ? 100 : 20 + i % cc.length * 9);
     }
 
+    /** Milliseconds between steps. */
+    long pause() {
+        return 150;
+    }
+
     final void send(int port, int... m) throws IOException {
         byte[] b = new byte[m.length];
         for (int k = 0; k < m.length; k++) b[k] = (byte) m[k];
@@ -35,7 +40,7 @@ public class FakeKeyboard extends MidiDeviceService {
                 try {
                     for (int i = 0; ; i++) {
                         step(i);
-                        Thread.sleep(150);
+                        Thread.sleep(pause());
                     }
                 } catch (IOException | InterruptedException ignored) {
                 }
