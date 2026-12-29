@@ -6,6 +6,13 @@ final class I18nEs {
     private I18nEs() {}
 
     static final String[] T = {
+            "Mute FM-1", "Silenciar FM-1",
+            "FM-1 muted", "FM-1 silenciado",
+            "FM-1's own sound back on", "El sonido propio del FM-1 vuelve",
+            "FM-1 muted. Press again to hear it", "FM-1 silenciado. Pulsa otra vez para oírlo",
+            "Plug in an FM-1 first", "Conecta primero un FM-1",
+            "On SHRUB: press GLO three times, SELECT to PORTS, ALGORITHM to USB LEVEL, then any knob to SPK OFF", "En SHRUB: pulsa GLO tres veces, SELECT a PORTS, ALGORITHM a USB LEVEL y cualquier KNOB a SPK OFF",
+            "This firmware can't be muted from here. Plug something into the FM-1's headphone jack: that silences its speaker", "Este firmware no se puede silenciar desde aquí. Conecta algo a la salida de auriculares del FM-1: eso silencia su altavoz",
         "Program", "Programa",
         "Pad {}", "Pad {}",
         "Knob {}", "Perilla {}",

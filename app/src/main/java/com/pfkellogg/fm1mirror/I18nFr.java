@@ -6,6 +6,13 @@ final class I18nFr {
     private I18nFr() {}
 
     static final String[] T = {
+            "Mute FM-1", "Couper le FM-1",
+            "FM-1 muted", "FM-1 coupé",
+            "FM-1's own sound back on", "Le son propre du FM-1 revient",
+            "FM-1 muted. Press again to hear it", "FM-1 coupé. Appuyez encore pour l'entendre",
+            "Plug in an FM-1 first", "Branchez d'abord un FM-1",
+            "On SHRUB: press GLO three times, SELECT to PORTS, ALGORITHM to USB LEVEL, then any knob to SPK OFF", "Sur SHRUB : appuyez trois fois sur GLO, SELECT sur PORTS, ALGORITHM sur USB LEVEL, puis un KNOB sur SPK OFF",
+            "This firmware can't be muted from here. Plug something into the FM-1's headphone jack: that silences its speaker", "Ce firmware ne peut pas être coupé d'ici. Branchez quelque chose sur la prise casque du FM-1 : cela coupe son haut-parleur",
         "Program", "Programme",
         "Pad {}", "Pad {}",
         "Knob {}", "Bouton {}",

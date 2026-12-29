@@ -420,6 +420,9 @@ public class MainActivity extends Activity {
         });
         labelsOf.put(lightsButton, new String[] {"Lights"});
         cardFm1.flow.addView(lightsButton);
+        muteButton = button(tr("Mute FM-1"), v -> muteClicked());
+        labelsOf.put(muteButton, new String[] {"Mute FM-1", "FM-1 muted"});
+        cardFm1.flow.addView(muteButton);
         clampButton = button(trf("Volume clamping: {}", VolClamp.name(VolClamp.OFF)), v -> chooseClamp());   // only with a firmware that has it
         labelsOf.put(clampButton, new String[] {"Volume clamping: 95%"});
         clampButton.setVisibility(View.GONE);
@@ -910,6 +913,7 @@ public class MainActivity extends Activity {
             if (l != null && l.wifi != null && !l.wifi.present()) lost = true; // (Wi-Fi: off the FM-1's network)
             if (l != null && (lost || installing())) {
                 link = null;
+                unmute(l);
                 l.close();
                 l = null;
             }
@@ -917,6 +921,7 @@ public class MainActivity extends Activity {
             if (bleOff && (ble != null || (l != null && Ble.isBluetooth(l.info)))) {
                 if (l != null && Ble.isBluetooth(l.info)) {
                     link = null;
+                    unmute(l);
                     l.close();
                     l = null;
                 }
@@ -933,6 +938,7 @@ public class MainActivity extends Activity {
             if (l != null && Ble.isBluetooth(l.info) && now - lookedAt >= 2000 && usbFm1()) {
                 lookedAt = now;
                 link = null;
+                unmute(l);
                 l.close();
                 l = null;
                 dropBle();
@@ -941,6 +947,7 @@ public class MainActivity extends Activity {
             if (l != null && l.wifi != null && now - lookedAt >= 2000 && usbFm1()) {
                 lookedAt = now - 2000; // (open the cable on this same pass)
                 link = null;
+                unmute(l);
                 l.close();
                 l = null;
             }
@@ -987,6 +994,16 @@ public class MainActivity extends Activity {
                     asker = new BigScreen2.Asker();
                     baseOn = false;
                     Fm1Base.panel.clear(); // a new link: its lights and remote found again
+                    mute.clear();
+                    ownMuted = false;
+                    if (muteOwed >= 0) {               // it went while muted: its sound back
+                        try {
+                            l.send(Panel.master(muteOwed));
+                            muteOwed = -1;
+                        } catch (IOException e) {
+                            lost = true;
+                        }
+                    }
                     screenSince = 0;
                     volClamp = VolClamp.UNKNOWN;   // (asked again once its screen comes)
                     clampAsked = 0;
@@ -1106,6 +1123,7 @@ public class MainActivity extends Activity {
         Fm1Port l = link;
         link = null;
         if (l != null) {
+            unmute(l);
             if (downSent) {
                 try {
                     l.send(fm1Volume(true)); // leaving: the FM-1's own sound back up
@@ -1172,6 +1190,7 @@ public class MainActivity extends Activity {
     /** Works with this FM-1 from now on (its tab, or its screen side by side): the app's own link moves over to it. */
     private void pick(Extra e) {
         if (!extras.remove(e)) return;
+        unmute(link);                                // (Mute FM-1 is for the one picked: heard again when let go)
         preferId = e.info.getId();
         Keys.silence(link);                          // no note left hanging on the one let go
         new Thread(() -> {
@@ -2003,6 +2022,11 @@ public class MainActivity extends Activity {
             main.post(this::showClamp);
             return;
         }
+        int pot = Mute.realMaster(m);                 // where the FM-1's MASTER knob is: turned by hand, it's heard again
+        if (pot >= 0) {
+            mute.real(pot);
+            return;
+        }
         Panel.Lights lit = Panel.lights(m);
         if (lit != null) {
             seeLights(lit);
@@ -2088,6 +2112,7 @@ public class MainActivity extends Activity {
         public void run() {
             showKeys();
             update();
+            showMute();
             showVirtualKeys();
             autoLights();
             if (flashBox.getVisibility() == View.VISIBLE && stage.getChildAt(stage.getChildCount() - 1) != flashBox) flashBox.bringToFront();
@@ -2826,6 +2851,83 @@ public class MainActivity extends Activity {
         prefs.edit().putString("mellotronSound", sound).remove("mellotron").apply();
         applyFm1Light();
         mellotronButton.setText(soundLabel());
+    }
+
+    // ---- Mute FM-1 (Mute.java): the FM-1's own speaker and headphones silent, as on the desktop
+
+    private Button muteButton;
+    private int muteShown = -1;
+    private final Mute mute = new Mute();
+    /** Muted by fm1-base's own mute (its mirror undoes it by itself when the app goes). */
+    private volatile boolean ownMuted;
+    /** The FM-1 went while muted (a cable pulled, USB to Wi-Fi): the MASTER to give back at the next link, or -1. */
+    private volatile int muteOwed = -1;
+
+    private int muteWay() {
+        String id;
+        synchronized (this) {
+            id = identity;
+        }
+        boolean shrub = shrubSeen;
+        for (String o : OWN_BIG_SCREEN) if (id != null && id.startsWith(o)) shrub = true;
+        return link == null ? Mute.NONE : Mute.way(baseOn, Fm1Base.canMute(), shrub, panelView != null && panelView.hasLights());
+    }
+
+    private void muteClicked() {
+        Fm1Port l = link;
+        if (mute.on()) {
+            unmute(l);
+            toast(tr("FM-1's own sound back on"));
+        } else if (l == null) {
+            toast(tr("Plug in an FM-1 first"));
+        } else {
+            switch (muteWay()) {
+                case Mute.MASTER:
+                    mute.mute();
+                    try {
+                        l.send(Panel.master(0));
+                        toast(tr("FM-1 muted. Press again to hear it"));
+                    } catch (IOException e) {
+                        lost = true;
+                    }
+                    break;
+                case Mute.OWN:
+                    ownMuted = !ownMuted;
+                    Fm1Base.panel.mute(ownMuted);
+                    toast(tr(ownMuted ? "FM-1 muted. Press again to hear it" : "FM-1's own sound back on"));
+                    break;
+                case Mute.SHRUB:
+                    toast(tr("On SHRUB: press GLO three times, SELECT to PORTS, ALGORITHM to USB LEVEL, then any knob to SPK OFF"));
+                    break;
+                default:
+                    toast(tr("This firmware can't be muted from here. Plug something into the FM-1's headphone jack: that silences its speaker"));
+            }
+        }
+        showMute();
+    }
+
+    /** Heard again, where MASTER was (before letting go of an FM-1 too, so it's never left silent). */
+    private void unmute(Fm1Port l) {
+        int v = mute.unmute();
+        if (v < 0) return;
+        try {
+            if (l == null) throw new IOException();
+            l.send(Panel.master(v));
+        } catch (IOException e) {
+            muteOwed = v;
+        }
+    }
+
+    /** The button: red while muted, dim with a firmware that can't be muted from here. */
+    private void showMute() {
+        boolean on = mute.on() || ownMuted;
+        int now = on ? 2 : muteWay() != Mute.NONE ? 1 : 0;
+        if (now == muteShown) return;
+        muteShown = now;
+        muteButton.setText(tr(on ? "FM-1 muted" : "Mute FM-1"));
+        muteButton.setBackground(on ? buttonLook(0xffb22222, 0xff7a1515) : Cards.pill(dp(1)));
+        muteButton.setTextColor(on ? Cards.ink(Color.WHITE, 0xff14161a) : Cards.ink(Cards.PILL_INK, Cards.DARK_INK));
+        muteButton.setAlpha(now == 0 ? 0.5f : 1f);
     }
 
     // ---- the FM-1's own sound while the Mellotron plays
@@ -3770,6 +3872,7 @@ public class MainActivity extends Activity {
             Birds.key(m[5] - 14);
             if (glass != null) glass.invalidate();
         }
+        if (m.length == 8 && m[4] == 6) mute.turned((m[5] & 127) | (m[6] & 127) << 7);
         Fm1Port l = link;
         if (l == null) return;
         // Over Wi-Fi the FM-1 sends back its screen, not its notes: the spyglass hears the keys played here instead

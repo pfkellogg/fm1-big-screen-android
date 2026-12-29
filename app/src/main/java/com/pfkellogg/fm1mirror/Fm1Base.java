@@ -23,6 +23,13 @@ final class Fm1Base {
     private static final int REQUEST = 0x50, RECT = 0x51, FILL = 0x52, INPUT = 0x53, REMOTE = 0x54, SIZE = Codec.SIZE;
     /** The lights of the last input report (LIGHTS): Big Knobs and Key Lights speak its panel messages (Panel). */
     static volatile Panel.Lights lights;
+    /** Its mirror's version (the hello's first byte); 7 and up can mute the FM-1's own output, its USB sound kept (op 7). */
+    private static volatile int version;
+    private static volatile boolean refused;
+
+    static boolean canMute() {
+        return version >= 7 && !refused;
+    }
 
     /** Asks for the screen: 2 on with the whole screen again, 1 keep on, 0 off. */
     static byte[] request(int what) {
@@ -42,14 +49,20 @@ final class Fm1Base {
         if (f == null) return NOTHING;
         int command = f[0][0] & 255;
         byte[] b = f[1];
-        if (command == REQUEST) return HELLO;
+        if (command == REQUEST) {
+            if (b.length > 0) version = b[0] & 255;
+            return HELLO;
+        }
         if (command == INPUT) {
             Panel.Lights l = lights(b);
             if (l == null) return NOTHING;
             lights = l;
             return LIGHTS;
         }
-        if (command == REMOTE) return ANSWERED;
+        if (command == REMOTE) {
+            if (b.length >= 3 && b[1] == 7 && b[2] != 1) refused = true;   // (built without a mute)
+            return ANSWERED;
+        }
         if (command == RECT) return rect(pixels, b) ? PAINTED : NOTHING;
         if (command == FILL) return fill(pixels, b) ? PAINTED : NOTHING;
         return NOTHING;
@@ -82,7 +95,7 @@ final class Fm1Base {
         private int seq;
         private long waiting;
         private final int[] turns = new int[7];
-        private int master = -1;
+        private int master = -1, mute = -1;
         private final java.util.ArrayDeque<int[]> presses = new java.util.ArrayDeque<>();
         /** The keys held, also sent through fm1-base's console remote (F0 7D 'L' 'C' 02 keys F7): an app that reads its
          *  keys' velocity (lib/touch.c touch_keys) drops the mirror remote's keys on the keys it reads by touch (the
@@ -121,7 +134,15 @@ final class Fm1Base {
             waiting = 0;
         }
 
+        /** Its own speaker and headphones muted, or heard again. */
+        synchronized void mute(boolean on) {
+            mute = on ? 1 : 0;
+        }
+
         synchronized void clear() {
+            version = 0;
+            refused = false;
+            mute = -1;
             java.util.Arrays.fill(turns, 0);
             master = -1;
             presses.clear();
@@ -145,6 +166,9 @@ final class Fm1Base {
                 if (body == null && master >= 0) {
                     body = new int[] {4, master & 255, master >> 8};
                     master = -1;
+                } else if (body == null && mute >= 0) {
+                    body = new int[] {7, mute, 0};
+                    mute = -1;
                 }
             }
             if (body == null) return null;

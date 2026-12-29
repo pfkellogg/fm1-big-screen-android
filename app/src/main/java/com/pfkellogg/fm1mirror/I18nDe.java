@@ -6,6 +6,13 @@ final class I18nDe {
     private I18nDe() {}
 
     static final String[] T = {
+            "Mute FM-1", "FM-1 stumm",
+            "FM-1 muted", "FM-1 ist stumm",
+            "FM-1's own sound back on", "Der eigene Klang des FM-1 ist wieder an",
+            "FM-1 muted. Press again to hear it", "FM-1 ist stumm. Nochmal drücken, um ihn zu hören",
+            "Plug in an FM-1 first", "Zuerst einen FM-1 anschließen",
+            "On SHRUB: press GLO three times, SELECT to PORTS, ALGORITHM to USB LEVEL, then any knob to SPK OFF", "Bei SHRUB: dreimal GLO drücken, SELECT auf PORTS, ALGORITHM auf USB LEVEL, dann einen KNOB auf SPK OFF",
+            "This firmware can't be muted from here. Plug something into the FM-1's headphone jack: that silences its speaker", "Diese Firmware lässt sich von hier nicht stummschalten. Steck etwas in die Kopfhörerbuchse des FM-1: dann schweigt sein Lautsprecher",
         "Program", "Programm",
         "Pad {}", "Pad {}",
         "Knob {}", "Regler {}",

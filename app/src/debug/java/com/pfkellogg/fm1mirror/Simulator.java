@@ -61,6 +61,10 @@ public class Simulator extends MidiDeviceService {
     }
 
     private synchronized void message(byte[] m) {
+        if (m.length == 8 && m[1] == 0x7d && m[2] == 'F' && m[3] == 'S' && m[4] == 6) {   // MASTER from the app (Mute FM-1)
+            android.util.Log.i("MuteTest", "FM-1 got MASTER " + (m[5] | m[6] << 7));
+            return;
+        }
         if (m.length == 6 && m[1] == 0x7d && m[2] == 'F' && m[3] == 'S') {
             heard = System.currentTimeMillis();
             if (painter == null && !new java.io.File(getFilesDir(), "plain-open").exists()) {
@@ -120,6 +124,10 @@ public class Simulator extends MidiDeviceService {
                 }
             }
             frame++;
+            send(new byte[] {(byte) 0xf0, 0x7d, 'F', 'S', 5, 0, 0, 0, 0, 0, 0, (byte) 0xf7});   // Key Lights: one of our builds
+            int pot = 700;                                 // its real MASTER knob; "turned" by a file named knob
+            if (new java.io.File(getFilesDir(), "knob").exists()) pot = 400;
+            send(new byte[] {(byte) 0xf0, 0x7d, 'B', 'S', 0x0a, (byte) (pot & 127), (byte) (pot >> 7), (byte) 0xf7});
             try {
                 Thread.sleep(200);
             } catch (InterruptedException e) {
