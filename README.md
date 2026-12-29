@@ -23,6 +23,13 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.17: Mute FM-1
+
+**Mute FM-1**, in the bar beside Knobs and Lights, silences the FM-1's own speaker and headphones. Its sound still comes over USB. Press it again, turn the FM-1's MASTER knob or close the app, and you hear the FM-1 again; nothing in your sounds or projects changes. While it's muted the button is red.
+
+- With our newest SLOOP Big Screen there's nothing to set up. With an older one, set USB AUDIO to FULL on the FM-1 first (hold HOME, SELECT to AUDIO, KNOB 2 to FULL), or the sound over USB goes quiet too.
+- SHRUB has its own setting: the button tells you the steps. A firmware that can't be muted from here leaves the button dim: plug something into the FM-1's headphone jack instead.
+
 ## New in 1.7.16: your controller's MIDI clock goes through
 
 On a Fire Stick, tablet or phone, a MIDI keyboard or controller that sends a clock now passes it on to the FM-1, with start and stop, at the same time as its notes and knobs. (Before, the clock was dropped there.) The FM-1's firmware has to follow it: on SLOOP, set **GLO > SYSTEM > SYNC** to **USB**. Tried on a Fire TV Stick 4K with a pretend keyboard and a pretend FM-1 (every pulse came through), not yet with a real controller and FM-1.
