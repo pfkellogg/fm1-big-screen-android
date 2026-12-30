@@ -460,6 +460,10 @@ public class MainActivity extends Activity {
         moreList.setOrientation(LinearLayout.VERTICAL);
         moreList.setPadding(dp(16), dp(16), dp(16), dp(16));
         moreList.setBackgroundColor(Cards.LID_BG);
+        moreVersion = text(versionLine(), 24, Cards.GOLD);   // which version this is, first in More… (testers need it)
+        moreVersion.setTypeface(Typeface.DEFAULT_BOLD);
+        moreVersion.setPadding(dp(4), 0, dp(4), dp(10));
+        moreList.addView(moreVersion);
         for (Button b : moreItems) {
             newLook(b);
             b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24);
@@ -2309,10 +2313,32 @@ public class MainActivity extends Activity {
                 row(button("OK", v -> installer = null));
                 break;
         }
-        if (parts[0].equals("smk")) return;             // (M-VAVE's page is the FM-1's: never for an SMK-37)
+        if (parts[0].equals("smk")) {
+            versionNote();
+            return;
+        }                                               // (M-VAVE's page is the FM-1's: never for an SMK-37)
         TextView back = text(tr("Going back is easy: on M-VAVE's page, Device update › Start update puts back M-VAVE's own Official Open firmware, and Recovery & force update › Restore original V15 the firmware it came with."), 18, DIM);
         back.setPadding(0, dp(24), 0, 0);
         panel.addView(back);
+        versionNote();
+    }
+
+    /** "FM-1 Big Screen, version 1.7.19": the app's own version, as Android has it (build.gradle's versionName). */
+    private String versionLine() {
+        String v;
+        try {
+            v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            v = "?";
+        }
+        return trf("FM-1 Big Screen, version {}", v);
+    }
+
+    /** The version, last on the page shown while there's no screen. */
+    private void versionNote() {
+        TextView t = text(versionLine(), 22, Cards.GOLD);
+        t.setPadding(0, dp(24), 0, 0);
+        panel.addView(t);
     }
 
     private String installState(Installer ins) {
@@ -3989,6 +4015,7 @@ public class MainActivity extends Activity {
         lookButton.setText(tr(look.label));
         fullButton.setText(tr("Full screen"));
         languageButton.setText(languageName());
+        moreVersion.setText(versionLine());
         for (Cards.Card k : cards()) k.retitle();
         showMirror.setText(tr("Show mirror"));
         staleText.setText(tr("This firmware has the older Big Screen: the screen only. For Big Knobs and Key Lights, install its new version."));
@@ -4210,6 +4237,7 @@ public class MainActivity extends Activity {
     private final java.util.List<Button> moreItems = new java.util.ArrayList<>();
     private Button moreButton;
     private LinearLayout moreList;
+    private TextView moreVersion;
     private android.app.Dialog moreDialog;
 
     /** More…: the buttons that aren't on the bar, big, one under the other (the remote's D-pad goes down the list). */

@@ -340,6 +340,7 @@ final class I18nIt {
         "Language and help", "Lingua e aiuto",
         "More\u2026", "Altro\u2026",
         "More buttons", "Altri pulsanti",
+        "FM-1 Big Screen, version {}", "FM-1 Big Screen, versione {}",
         "Simple view: the FM-1's screen alone", "Vista semplice: solo lo schermo dell'FM-1",
         "Full view: the whole app", "Vista completa: tutta l'app",
 };

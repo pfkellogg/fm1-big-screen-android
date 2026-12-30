@@ -23,6 +23,10 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.19: which version you have
+
+Press **More…**: the app's version is at the top. It is also at the bottom of the help page shown while there is no screen.
+
 ## New in 1.7.18: SMK-37 with SHRUB
 
 The app now finds an SMK-37 (Pro, Elite, MKE-P37) and shows its screen, when the firmware on it sends one. Steve Duda's [SHRUB](https://shrub.audio) for the SMK-37 does. It never installs anything on an SMK-37. Tested with SHRUB V2.84 for the SMK-37 Pro in an emulator, not yet on a real SMK-37.
