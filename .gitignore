@@ -10,3 +10,5 @@ samples/
 tools/ladder/*.dylib
 tools/ladder/*.so
 slots-jni/target/
+tools/bowed/bowed.dylib
+tools/bowed/bowed.so
