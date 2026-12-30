@@ -135,7 +135,7 @@ final class Installer implements Runnable {
                 Link link = Link.open(mm, info);
                 if (link == null) continue;
                 String id = link.identity();
-                if (id != null && (want == null || sameIdentity(want, id))) found.add(new Found(link, id));
+                if (id != null && !Codec.isSmk(id) && (want == null || sameIdentity(want, id))) found.add(new Found(link, id));
                 else link.close();
             }
             if (found.size() > 1) {

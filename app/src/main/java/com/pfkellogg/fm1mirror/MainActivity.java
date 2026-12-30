@@ -2247,6 +2247,16 @@ public class MainActivity extends Activity {
                 body(tr("An update stopped partway, so the FM-1 is waiting for the rest of its firmware. Nothing is broken. Keep it plugged in and on, close other apps that use it, and finish installing Big Screen here (about 2 minutes). M-VAVE's page can also finish it."));
                 row(button(tr("Finish installing Big Screen"), v -> startInstall()));
                 break;
+            case "smk":
+                heading(tr("This SMK-37 isn't sending its screen"));
+                body(tr("Its firmware doesn't send it here. SHRUB's newest version does."));
+                body(tr("Nothing in this app installs on an SMK-37."));
+                row(button(tr("Use it as a keyboard"), v -> {
+                    Fm1Port.smkIsKeyboard = true;
+                    lost = true;                         // (the link thread lets go of it: the Keys take it)
+                    rescan = true;
+                }));
+                break;
             case "other":
                 heading(tr("This FM-1 runs another firmware"));
                 makeBig();
@@ -2299,6 +2309,7 @@ public class MainActivity extends Activity {
                 row(button("OK", v -> installer = null));
                 break;
         }
+        if (parts[0].equals("smk")) return;             // (M-VAVE's page is the FM-1's: never for an SMK-37)
         TextView back = text(tr("Going back is easy: on M-VAVE's page, Device update › Start update puts back M-VAVE's own Official Open firmware, and Recovery & force update › Restore original V15 the firmware it came with."), 18, DIM);
         back.setPadding(0, dp(24), 0, 0);
         panel.addView(back);
@@ -2339,6 +2350,7 @@ public class MainActivity extends Activity {
         synchronized (this) {
             id = identity;
         }
+        if (Codec.isSmk(l.name) || (id != null && Codec.isSmk(id))) return "smk"; // never the FM-1's firmware
         if (id == null) return l.name.toLowerCase().contains("usb composite") ? "original" : "unknown:" + l.name;
         if (Ble.isBluetooth(l.info) && !Codec.isUpdater(id)) return "bluetooth"; // installs need USB
         if (Codec.isOriginal(id)) return "original";

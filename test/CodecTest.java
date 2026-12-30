@@ -94,6 +94,8 @@ public class CodecTest {
         check(p.product.equals("FM-1_8000014") && p.image.length > 400_000, "package is sound (" + p.image.length + " bytes)");
         check(Codec.buildId(id).length() == 64 && Codec.capability(r.data).build.length() == 64, "build id " + Codec.buildId(id).substring(0, 8));
         check(Codec.isFm1("Jieli Technology USB Composite Device") && Codec.isFm1("FM1 Community") && !Codec.isFm1("MIDI Bridge"), "names");
+        check(Codec.isFm1("M-VAVE M-VAVE SMK-37") && Codec.isSmk("M-VAVE SMK-37") && Codec.isSmk("ota-SMK-37 Pro_016") && Codec.isSmk("MKE-P37_900")
+                && Codec.isFm1("Arctic Scream SMK-37") && !Codec.isSmk("ota-FM-1_016") && !Codec.isSmk("FM1 Community") && !Codec.isSmk("Felucca"), "SMK-37 names");
         System.out.println("all ok");
     }
 }

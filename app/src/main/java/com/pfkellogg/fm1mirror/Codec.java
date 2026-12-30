@@ -389,8 +389,16 @@ final class Codec {
         boolean felucca = (n.contains("jiant") && !n.contains("update")) || n.contains("felucca") || n.contains("choralroot");
         // (other community firmwares name their USB MIDI after themselves too: Erik37 "ERIK37", Skiff, LOOM-8)
         boolean community = n.contains("erik") || n.contains("skiff") || n.contains("loom");
-        return (n.contains("fm1") || community || n.contains("fm-1") || felucca || n.contains("usb composite") || n.contains("usb-midi") || n.contains("usb midi") || isUpdaterName(n))
+        return (n.contains("fm1") || community || isSmk(n) || n.contains("fm-1") || felucca || n.contains("usb composite") || n.contains("usb-midi") || n.contains("usb midi") || isUpdaterName(n))
                 && !n.contains("bridge");
+    }
+
+    /** The FM-1's bigger sisters: SMK-37 Pro / Elite, MKE-P37 ("M-VAVE SMK-37" with SHRUB, "Arctic Scream SMK-37"; its
+     *  identity "SMK-37 Pro_901", its updater "ota-SMK-37 Pro_016"). Their screen shows here, but this app never installs
+     *  anything on them: its firmware is the FM-1's. */
+    static boolean isSmk(String n) {
+        n = n.toLowerCase();
+        return n.contains("smk-37") || n.contains("smk37") || n.contains("mke-p37") || n.contains("arctic scream");
     }
 
     /** Names its updater may have while it's waiting mid-update. */

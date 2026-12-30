@@ -96,6 +96,9 @@ final class Fm1Port implements Closeable {
         return name.contains(product) ? name : (name + " " + product).trim();
     }
 
+    /** The SMK-37 there now only plays notes (chosen on the page that says it sends no screen), until the app starts again. */
+    static volatile boolean smkIsKeyboard;
+
     /** Devices that may be the FM-1 (or, with `updater`, its updater while it's working). */
     static List<MidiDeviceInfo> candidates(MidiManager mm, boolean updater) {
         List<MidiDeviceInfo> found = new ArrayList<>();
@@ -105,6 +108,10 @@ final class Fm1Port implements Closeable {
             if (i.getInputPortCount() > 0 && i.getOutputPortCount() > 0 && Codec.isFm1(n) && (updater || !Codec.isUpdaterName(n)))
                 found.add(i);
         }
+        // an SMK-37 beside an FM-1 is its keyboard, as before; alone, it may have a screen to show (SHRUB, SLOOP Pro)
+        boolean fm1 = false;
+        for (MidiDeviceInfo i : found) fm1 |= !Codec.isSmk(name(i));
+        if (fm1 || smkIsKeyboard) found.removeIf(i -> Codec.isSmk(name(i)));
         return found;
     }
 
