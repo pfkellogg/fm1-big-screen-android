@@ -23,6 +23,19 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 **No FM-1?** [MIDI Spyglass](https://github.com/pfkellogg/midi-spyglass) is the spyglass on its own, for any MIDI keyboard: the notes and chords, the staff, the waveform, and FROM → TO pairs that play your synths (Mac, Windows, Linux and Android; [video](https://youtu.be/GMLf3W4oTp4)).
 
+## New in 1.7.20: SHRUB's knobs move at once
+
+SHRUB sends its whole picture in about 5 seconds, so a knob you turned here used to move on the screen seconds later. Now it moves at once, with its number, and the sound follows.
+
+- Drag a knob on SHRUB's picture with your finger, up or right for more, or turn the big knob.
+- While you turn, the knob shows a percent. SHRUB's own number (Hz, seconds) comes with its picture.
+- Some knobs, such as WARP and MIX, still wait for SHRUB's picture, and a new page still takes up to 5 seconds or so.
+- On the SAVE page the slot number moves at once too. The app writes CHECKING... until SHRUB says whether that slot is in use, so wait for that before you save.
+- MONO / POLY changes at once.
+- A turn of the slot or of MONO / POLY that SHRUB misses is sent again.
+
+Tested on an Android tablet with a pretend FM-1 that shows SHRUB's pages. The same knobs in the desktop app (1.4.32) were tested on a real FM-1 with SHRUB V2.84.
+
 ## New in 1.7.19: which version you have
 
 Press **More…**: the app's version is at the top. It is also at the bottom of the help page shown while there is no screen.

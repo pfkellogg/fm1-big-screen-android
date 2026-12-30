@@ -207,10 +207,46 @@ public class MainActivity extends Activity {
                 if (link != null && lastScreen != 0) px = pixels.clone();
             }
             if (px != null && ShrubPages.button(px) >= 0) shrubSeen = true;
-            if (link == null) shrubSeen = false;
+            if (link == null) {
+                shrubSeen = false;
+                shrubKnobs.forget();
+            } else if (px != null && shrubKnobsOn()) {
+                shrubKnobs.look(px, android.os.SystemClock.uptimeMillis());
+            }
             main.postDelayed(this, 2000);
         }
     };
+
+    // ---- SHRUB's big knobs at once (ShrubKnobs) ----
+    private final ShrubKnobs shrubKnobs = new ShrubKnobs();
+    /** SHRUB, or a firmware that doesn't say what it is, on the one FM-1 the knobs go to. */
+    private boolean shrubKnobsOn() {
+        return link != null && !baseOn && (shrubSeen || firmware == null) && !(locked && !extras.isEmpty());
+    }
+    private int[] picture() {
+        synchronized (this) {
+            return lastScreen == 0 ? null : pixels.clone();
+        }
+    }
+    /** A knob turned by hand (Big Knobs, the Shuttle, the picture): a turn of KNOB 1 to 4 on a SHRUB page we know goes as the
+     *  knob's own CC, and shows at once. */
+    private void turnPanel(byte[] m) {
+        if (m.length == 8 && m[4] == 4 && shrubKnobsOn()) {
+            int[] px = picture();
+            byte[] cc = px == null ? null : shrubKnobs.instead(px, m, android.os.SystemClock.uptimeMillis());
+            if (screen != null) screen.invalidate();
+            if (cc != null) {
+                Fm1Port l = link;
+                try {
+                    if (l != null) l.send(cc);
+                } catch (IOException e) {
+                    lost = true;
+                }
+                return;
+            }
+        }
+        sendPanel(m);
+    }
 
     private Codec.Look look = Codec.Look.COLOR;
     private boolean confirming, full;
@@ -501,7 +537,7 @@ public class MainActivity extends Activity {
         screen.setOnTouchListener((v, e) -> {
             touchX = e.getX();
             touchY = e.getY();
-            return false;
+            return screen.knobTouch(e);
         });
         screen.setOnClickListener(v -> {
             if (sideBySideNow()) {
@@ -564,7 +600,7 @@ public class MainActivity extends Activity {
         flashBox.addView(flashNote);
         stage.addView(flashBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // Big Knobs over the screen's empty sides (they take no room from it); Key Lights, a slim strip under it
-        knobsView = new Panel.PanelView(this, this::sendPanel);
+        knobsView = new Panel.PanelView(this, this::turnPanel);
         knobsView.asOverlay();
         stage.addView(knobsView, stage.indexOfChild(screen) + 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         controlsView = new ControlsView(this, new ControlsView.Out() {
@@ -581,7 +617,7 @@ public class MainActivity extends Activity {
         });
         controlsView.setVisibility(View.GONE);
         stage.addView(controlsView, stage.indexOfChild(knobsView) + 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        panelView = new Panel.PanelView(this, this::sendPanel) {
+        panelView = new Panel.PanelView(this, this::turnPanel) {
             @Override
             protected void onDraw(android.graphics.Canvas c) {
                 setPlayed(Panel.playedKeys(played.keysDown()));
@@ -3405,7 +3441,7 @@ public class MainActivity extends Activity {
             shMaster = Math.max(0, Math.min(1023, shMaster + clicks * 16));
             sendPanel(Panel.master(shMaster));
         } else {
-            sendPanel(Panel.turn(shKnob, clicks));
+            turnPanel(Panel.turn(shKnob, clicks));
         }
         long now = android.os.SystemClock.uptimeMillis();
         shTurned = shTurnedKnob == shKnob && now - shTurnedAt < 1500 ? shTurned + clicks : clicks;
@@ -4763,6 +4799,118 @@ public class MainActivity extends Activity {
                 android.util.Log.i("SmoothTest", (now ? "smooth" : "plain") + " age=" + (android.os.SystemClock.uptimeMillis()
                         - (now ? smoothShownAt : testFrameAt)) + " nsPerPx=" + (int) smoothNsPerPixel);
             if (wifiLamp) drawWifiLamp(canvas);
+            drawShrubKnobs(canvas);
+        }
+
+        // ---- SHRUB's own big knobs on the picture: dragged with a finger, and drawn where they were turned to ----
+
+        private int dragKnob = -1;
+        private boolean dragging;
+        private float dragX, dragY, dragLeft, dragStep;
+        private final Paint kp = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        /** A finger on one of the four knobs: a drag turns it (up or right: clockwise); a tap is the screen's, as before. */
+        boolean knobTouch(android.view.MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) {
+                dragKnob = -1;
+                dragging = false;
+                if (!mirrorOn || dst.width() == 0 || sideBySideNow() || !shrubKnobsOn()) return false;
+                float u = dst.width() / (float) Codec.SIZE, x = (e.getX() - dst.left) / u, y = (e.getY() - dst.top) / u;
+                if (x < 0 || x >= Codec.SIZE || y < 154 || y >= 238) return false;
+                int[] px = picture();
+                int n = (int) (x / 60);
+                if (px == null || ShrubKnobs.value(px, n) < 0) return false;
+                dragKnob = n;
+                dragStep = shrubKnobs.dpAStep(px, n, android.os.SystemClock.uptimeMillis());
+                dragX = e.getX();
+                dragY = e.getY();
+                dragLeft = 0;
+                return false;                              // (still a tap, until it moves)
+            }
+            if (dragKnob < 0) return false;
+            if (a == android.view.MotionEvent.ACTION_MOVE) {
+                float dx = e.getX() - dragX, dy = dragY - e.getY();
+                if (!dragging) {
+                    if (Math.hypot(dx, dy) < dp(8)) return true;
+                    dragging = true;                       // (from here it isn't a tap any more)
+                    setPressed(false);
+                    cancelLongPress();
+                } else {
+                    dragLeft += (Math.abs(dx) > Math.abs(dy) ? dx : dy) / getResources().getDisplayMetrics().density;
+                    int steps = (int) (dragLeft / dragStep);
+                    if (steps != 0) {
+                        dragLeft -= steps * dragStep;
+                        turnPanel(Panel.turn(2 + dragKnob, steps));
+                    }
+                }
+                dragX = e.getX();
+                dragY = e.getY();
+                return true;
+            }
+            boolean was = dragging;
+            if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
+                dragKnob = -1;
+                dragging = false;
+            }
+            if (was) setPressed(false);
+            return was;
+        }
+
+        private void drawShrubKnobs(Canvas c) {
+            if (!shrubKnobs.waiting()) return;
+            int[] px = shrubKnobsOn() ? picture() : null;
+            if (px == null) {
+                shrubKnobs.forget();
+                return;
+            }
+            long now = android.os.SystemClock.uptimeMillis();
+            byte[] again = shrubKnobs.missing(px, now);
+            if (again != null) post(() -> sendPanel(again));
+            shrubKnobs.look(px, now);
+            float u = dst.width() / (float) Codec.SIZE;
+            for (int n = 0; n < 4; n++) {
+                int[] s = shrubKnobs.shown(px, n, now);
+                if (s == null) continue;
+                float cx = dst.left + (30 + 60 * n) * u, cy = dst.top + 180 * u, at = s[0] / 127f * 270;
+                kp.setStyle(Paint.Style.STROKE);
+                kp.setStrokeWidth(6 * u);
+                kp.setColor(0xff15171b);
+                float r = 20.5f * u;
+                c.drawArc(cx - r, cy - r, cx + r, cy + r, 131, 278, false, kp);
+                if (s[0] > 0) {
+                    r = 21.5f * u;
+                    kp.setStrokeWidth(2.5f * u);
+                    kp.setColor(ShrubKnobs.ring(px, n));
+                    c.drawArc(cx - r, cy - r, cx + r, cy + r, 135, at, false, kp);
+                }
+                kp.setStyle(Paint.Style.FILL);
+                kp.setColor(0xff4a515c);
+                c.drawCircle(cx, cy, 14 * u, kp);
+                double a = Math.toRadians(at + 135);
+                float ux = (float) Math.cos(a) * u, uy = (float) Math.sin(a) * u;
+                kp.setColor(0xffffffff);
+                kp.setStrokeWidth(3 * u);
+                c.drawLine(cx + ux * 5, cy + uy * 5, cx + ux * 12.5f, cy + uy * 12.5f, kp);
+                kp.setColor(0xff24272d);
+                c.drawRect(cx - 29 * u, dst.top + 223.5f * u, cx + 29 * u, dst.top + 237.5f * u, kp);
+                words(c, shrubKnobs.says(n), cx, 230.5f, u, Paint.Align.CENTER, 0xffffffff);
+            }
+            if (shrubKnobs.checking(px)) {
+                kp.setColor(0xff1a1e20);
+                c.drawRect(dst.left + 3 * u, dst.top + 24 * u, dst.left + 237 * u, dst.top + 41 * u, kp);
+                words(c, "SAVE TO " + shrubKnobs.says(0), dst.left + 8 * u, 32.5f, u, Paint.Align.LEFT, 0xffffffff);
+                words(c, "CHECKING...", dst.left + 232 * u, 32.5f, u, Paint.Align.RIGHT, 0xffffd84a);
+            }
+            if (shrubKnobs.waiting()) postInvalidateDelayed(100);
+        }
+
+        private void words(Canvas c, String s, float x, float midY, float u, Paint.Align align, int color) {
+            kp.setColor(color);
+            kp.setTextSize(13 * u);
+            kp.setFakeBoldText(true);
+            kp.setTextAlign(align);
+            c.drawText(s, x, dst.top + midY * u - (kp.ascent() + kp.descent()) / 2, kp);
         }
 
         /** The Wi-Fi lamp: a big round green light at the screen's top left, in the black beside it (or over the

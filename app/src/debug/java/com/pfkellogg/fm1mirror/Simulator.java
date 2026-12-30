@@ -38,6 +38,7 @@ public class Simulator extends MidiDeviceService {
         long now = System.nanoTime();
         for (int i = offset; i < offset + count; i++) {
             int b = d[i] & 0xff;
+            if (b == 0xb0 && i + 2 < offset + count) android.util.Log.i("ShrubTest", "CC " + d[i + 1] + " = " + d[i + 2]);
             if (b == 0xfa) {
                 starts = 1;
                 clocks = notesOn = notesOff = 0;
@@ -60,7 +61,21 @@ public class Simulator extends MidiDeviceService {
         }
     }
 
+    /** A file named shrub (a 240 x 240 picture, 16-bit little-endian): that picture instead, a lap in about 5 seconds, as
+     *  SHRUB sends its own; the knob turns that come are told (adb logcat -s ShrubTest). */
+    private volatile byte[] shrub;
+    private byte[] shrub() {
+        java.io.File f = new java.io.File(getFilesDir(), "shrub");
+        try {
+            return shrub = f.exists() ? java.nio.file.Files.readAllBytes(f.toPath()) : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     private synchronized void message(byte[] m) {
+        if (m.length == 8 && m[1] == 0x7d && m[2] == 'F' && m[3] == 'S' && m[4] == 4)
+            android.util.Log.i("ShrubTest", "turn " + m[5] + " by " + (m[6] >= 64 ? m[6] - 128 : m[6]));
         if (m.length == 8 && m[1] == 0x7d && m[2] == 'F' && m[3] == 'S' && m[4] == 6) {   // MASTER from the app (Mute FM-1)
             android.util.Log.i("MuteTest", "FM-1 got MASTER " + (m[5] | m[6] << 7));
             return;
@@ -94,7 +109,9 @@ public class Simulator extends MidiDeviceService {
         }
     }
 
-    private static int pixel(int x, int y, int frame) {
+    private int pixel(int x, int y, int frame) {
+        byte[] p = shrub;
+        if (p != null) return (p[2 * (y * 240 + x)] & 255) | (p[2 * (y * 240 + x) + 1] & 255) << 8;
         if (x < 4 || y < 4 || x >= 236 || y >= 236) return 0xffe0; // yellow frame
         if (y > 200 && y < 216 && x > 20 && x < 20 + (frame * 7) % 200) return 0x07e0; // moving green bar
         if (y < 60) return new int[] {0xf800, 0x07e0, 0x001f, 0xffff}[x / 60]; // colour bars
@@ -104,8 +121,10 @@ public class Simulator extends MidiDeviceService {
 
     private void paint() {
         int frame = 0;
-        while (System.currentTimeMillis() - heard < 3000) {
+        while (System.currentTimeMillis() - heard < (shrub != null ? 8000 : 3000)) {
+            shrub();
             for (int y = 0; y < 240; y++) {
+                if (shrub != null) android.os.SystemClock.sleep(19);
                 ByteArrayOutputStream m = new ByteArrayOutputStream();
                 int x = 0;
                 while (x < 240) {
@@ -125,6 +144,7 @@ public class Simulator extends MidiDeviceService {
             }
             frame++;
             send(new byte[] {(byte) 0xf0, 0x7d, 'F', 'S', 5, 0, 0, 0, 0, 0, 0, (byte) 0xf7});   // Key Lights: one of our builds
+            if (shrub != null) continue;
             int pot = 700;                                 // its real MASTER knob; "turned" by a file named knob
             if (new java.io.File(getFilesDir(), "knob").exists()) pot = 400;
             send(new byte[] {(byte) 0xf0, 0x7d, 'B', 'S', 0x0a, (byte) (pot & 127), (byte) (pot >> 7), (byte) 0xf7});
