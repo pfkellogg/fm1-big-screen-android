@@ -1,5 +1,15 @@
 <img src="docs/front/hero.png" alt="FM-1 Big Screen. The FM-1's screen in FM-1 Big Screen" width="100%">
 
+<a href="README.md"><img src="docs/buttons/en-on.svg" alt="English" height="44"></a>
+<a href="docs/README.es.md"><img src="docs/buttons/es.svg" alt="Español" height="44"></a>
+<a href="docs/README.pt.md"><img src="docs/buttons/pt.svg" alt="Português" height="44"></a>
+<a href="docs/README.fr.md"><img src="docs/buttons/fr.svg" alt="Français" height="44"></a>
+<a href="docs/README.de.md"><img src="docs/buttons/de.svg" alt="Deutsch" height="44"></a>
+<a href="docs/README.it.md"><img src="docs/buttons/it.svg" alt="Italiano" height="44"></a>
+<a href="docs/README.ja.md"><img src="docs/buttons/ja.svg" alt="日本語" height="44"></a>
+<a href="docs/README.zh.md"><img src="docs/buttons/zh.svg" alt="中文" height="44"></a>
+<a href="docs/README.ru.md"><img src="docs/buttons/ru.svg" alt="Русский" height="44"></a>
+
 # FM-1 Big Screen for Android
 
 **See your M-VAVE FM-1's tiny screen as big as you like**, on an Android tablet, phone or TV stick. Free.
@@ -24,13 +34,14 @@ Short of space? Take the [small version](https://github.com/pfkellogg/fm1-big-sc
 
 - **Playing from a keyboard too?** Put the FM-1 and the keyboard in a small [USB hub](docs/GUIDE.md#plugging-it-in).
 - **On a TV?** It works on a [Fire TV Stick 4K](docs/GUIDE.md#on-a-tv-fire-tv-stick-4k).
-- **No cable?** It also works [over Wi-Fi](https://aikellogg.com/#/wifi), with a firmware that has Wi-Fi, and [over Bluetooth](docs/GUIDE.md#over-bluetooth).
+- **No cable?** It also works [over Wi-Fi](https://aikellogg.com/#/wifi), with a firmware that has Wi-Fi.
+- **Bluetooth?** [That works too](docs/GUIDE.md#over-bluetooth), with the firmwares that have it.
 - **No sound?** [Look here first](docs/GUIDE.md#if-theres-no-sound).
 
 ## More
 
 - [The full guide](docs/GUIDE.md): every feature, every version's news, and how to build it
-- [Mac, Windows and Linux](https://github.com/pfkellogg/fm1-big-screen)
+- [Mac, Windows, Linux](https://github.com/pfkellogg/fm1-big-screen)
 - Questions? [Ask here](https://github.com/pfkellogg/fm1-big-screen-android/issues)
 
 Support the Patrick Kellogg Foundation for the Performing Arts in Colombia: https://ko-fi.com/aikellogg
