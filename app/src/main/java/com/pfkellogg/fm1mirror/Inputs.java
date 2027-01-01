@@ -170,7 +170,7 @@ final class Inputs {
     }
 
     private static final byte[] HELLO = {(byte) 0xf0, 0x7d, 'F', 'S', 0, (byte) 0xf7};
-    private static final String[] FM1_HINTS = {"fm-1", "fm1", "felucca", "melodee", "choralroot", "loom-8", "jiant"};
+    private static final String[] FM1_HINTS = {"fm-1", "fm1", "felucca", "melodee", "choralroot", "loom-8", "jiant", "splfm"};
 
     static boolean isFm1(String name) {
         String n = name.toLowerCase(Locale.US);
