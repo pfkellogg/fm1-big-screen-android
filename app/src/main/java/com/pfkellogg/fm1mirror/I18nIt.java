@@ -46,7 +46,7 @@ final class I18nIt {
         "Screen colors and language", "Colori dello schermo e lingua",
         "Full screen", "Schermo intero",
         "Show mirror", "Mostra schermo",
-        "This firmware has the older Big Screen: the screen only. For Big Knobs and Key Lights, install its new version.", "Questo firmware ha il vecchio Big Screen: solo lo schermo. Per Big Knobs e Key Lights, installa la sua nuova versione.",
+        "No Big Knobs or Key Lights yet: this firmware needs its new version.", "Ancora niente Big Knobs e Key Lights: a questo firmware serve la sua nuova versione.",
         "Get it at aikellogg.com ›", "Prendilo su aikellogg.com ›",
         "New MIDI keyboard found", "Trovata una nuova tastiera MIDI",
         "It plays now", "Ora suona",

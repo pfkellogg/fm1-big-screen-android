@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
     private boolean simple;
     private FrameLayout stage;
     private ScrollView panelScroll;
-    private Button spyglassButton, fullButton, staleGet;   // (kept to relabel them when the language changes)
+    private Button spyglassButton, fullButton, staleGet, staleClose;   // (kept to relabel them when the language changes)
     private TextView staleText;
     private Button lookButton, keysButton, updateButton, mirrorButton, smoothButton, voiceButton, showMirror, mellotronButton;
     /** The built-in Mellotron while it's on: the FM-1's keys play it, out of this device's own sound. */
@@ -630,13 +630,40 @@ public class MainActivity extends Activity {
         // the older Big Screen (screen only): in the strip's place, the way to its new version
         staleBox = new LinearLayout(this);
         staleBox.setOrientation(LinearLayout.HORIZONTAL);
+        // (on a phone held upright the button goes under the words: beside it they stood in a column a few letters wide,
+        // so tall that the FM-1's screen had no room left)
+        LinearLayout say = new LinearLayout(this) {
+            @Override
+            protected void onMeasure(int w, int h) {
+                boolean narrow = MeasureSpec.getSize(w) < dp(560);
+                if (narrow != (getOrientation() == VERTICAL)) {
+                    setOrientation(narrow ? VERTICAL : HORIZONTAL);
+                    LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) staleText.getLayoutParams();
+                    p.width = narrow ? ViewGroup.LayoutParams.MATCH_PARENT : 0;
+                    p.weight = narrow ? 0 : 1;
+                }
+                super.onMeasure(w, h);
+            }
+        };
+        say.setGravity(Gravity.CENTER_VERTICAL);
         staleBox.setGravity(Gravity.CENTER_VERTICAL);
         staleBox.setBackgroundColor(0xff121212);
         staleBox.setPadding(dp(16), dp(8), dp(16), dp(8));
-        TextView st = staleText = text(tr("This firmware has the older Big Screen: the screen only. For Big Knobs and Key Lights, install its new version."), 18, 0xffffd21f);
+        TextView st = staleText = text(tr("No Big Knobs or Key Lights yet: this firmware needs its new version."), 18, 0xffffd21f);
         st.setTypeface(Typeface.DEFAULT_BOLD);
-        staleBox.addView(st, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        staleBox.addView(staleGet = button(tr("Get it at aikellogg.com \u203A"), v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN)))));
+        say.addView(st, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        say.addView(staleGet = button(tr("Get it at aikellogg.com \u203A"), v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_BIG_SCREEN)))));
+        staleGet.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);       // (one line on a phone, in every language)
+        staleGet.setPadding(dp(10), dp(10), dp(10), dp(10));
+        ((LinearLayout.LayoutParams) staleGet.getLayoutParams()).setMargins(0, dp(6), 0, dp(6));
+        staleBox.addView(say, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        staleBox.addView(staleClose = button("\u2715", v -> {   // closed for this firmware; the bar's button still leads there
+            prefs.edit().putString("staleClosed", firmwareNow()).apply();
+            showPanel();
+        }));
+        staleClose.setMinWidth(dp(56));
+        staleClose.setMinimumWidth(dp(56));
+        staleClose.setContentDescription(tr("Close"));
         staleBox.setVisibility(View.GONE);
         root.addView(staleBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(unitsScroll);                    // the FM-1s' tabs, then the bar, at the bottom (as the desktop's)
@@ -3251,6 +3278,11 @@ public class MainActivity extends Activity {
 
     private boolean drawnStale;
 
+    /** What the FM-1 runs, as it says it: identity and name. */
+    private synchronized String firmwareNow() {
+        return (identity == null ? "" : identity) + "|" + (firmware == null ? "" : firmware);
+    }
+
     /** After a flash: a different firmware than last time turns the app's sound off (it would play over the new
      *  firmware's own sound, and may not suit it). Decided once per link, 5 s after its screen first came, once it has
      *  said what it is; remembered ("lastFirmware"). The same firmware again changes nothing. */
@@ -3382,8 +3414,9 @@ public class MainActivity extends Activity {
         boolean alone = simpleNow();                      // (the figure button's simple view: the FM-1's screen alone)
         panelView.setVisibility(lightsOn && !stale && !alone ? View.VISIBLE : View.GONE);
         knobsView.setVisibility(knobsOn && !stale && !alone ? View.VISIBLE : View.GONE);
-        staleBox.setVisibility(stale && (knobsOn || lightsOn) && !alone ? View.VISIBLE : View.GONE);
-        staleButton.setVisibility(stale && !knobsOn && !lightsOn ? View.VISIBLE : View.GONE);
+        boolean told = (!knobsOn && !lightsOn) || firmwareNow().equals(prefs.getString("staleClosed", ""));
+        staleBox.setVisibility(stale && !told && !alone ? View.VISIBLE : View.GONE);
+        staleButton.setVisibility(stale && told ? View.VISIBLE : View.GONE);
         drawnStale = stale;
         knobsView.invalidate();
         ViewGroup.LayoutParams lp = panelView.getLayoutParams();
@@ -4054,8 +4087,9 @@ public class MainActivity extends Activity {
         moreVersion.setText(versionLine());
         for (Cards.Card k : cards()) k.retitle();
         showMirror.setText(tr("Show mirror"));
-        staleText.setText(tr("This firmware has the older Big Screen: the screen only. For Big Knobs and Key Lights, install its new version."));
+        staleText.setText(tr("No Big Knobs or Key Lights yet: this firmware needs its new version."));
         staleGet.setText(tr("Get it at aikellogg.com ›"));
+        staleClose.setContentDescription(tr("Close"));
         mellotronButton.setText(soundLabel());
         showMirrors();
         showClamp();

@@ -46,7 +46,7 @@ final class I18nPt {
         "Screen colors and language", "Cores da tela e idioma",
         "Full screen", "Tela cheia",
         "Show mirror", "Mostrar espelho",
-        "This firmware has the older Big Screen: the screen only. For Big Knobs and Key Lights, install its new version.", "Este firmware tem o Big Screen antigo: só a tela. Para Big Knobs e Key Lights, instale a versão nova dele.",
+        "No Big Knobs or Key Lights yet: this firmware needs its new version.", "Ainda sem Big Knobs e Key Lights: este firmware precisa da versão nova dele.",
         "Get it at aikellogg.com ›", "Baixe em aikellogg.com ›",
         "New MIDI keyboard found", "Novo teclado MIDI encontrado",
         "It plays now", "Ele toca agora",

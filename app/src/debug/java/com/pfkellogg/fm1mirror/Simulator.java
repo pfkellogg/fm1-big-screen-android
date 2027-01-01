@@ -143,7 +143,8 @@ public class Simulator extends MidiDeviceService {
                 }
             }
             frame++;
-            send(new byte[] {(byte) 0xf0, 0x7d, 'F', 'S', 5, 0, 0, 0, 0, 0, 0, (byte) 0xf7});   // Key Lights: one of our builds
+            if (!new java.io.File(getFilesDir(), "older").exists())   // (a file named older: the older Big Screen, no Key Lights)
+                send(new byte[] {(byte) 0xf0, 0x7d, 'F', 'S', 5, 0, 0, 0, 0, 0, 0, (byte) 0xf7});   // Key Lights: one of our builds
             if (shrub != null) continue;
             int pot = 700;                                 // its real MASTER knob; "turned" by a file named knob
             if (new java.io.File(getFilesDir(), "knob").exists()) pot = 400;
