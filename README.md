@@ -25,6 +25,12 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 > **SHRUB is no longer supported (December 30, 2026).** SHRUB is a wonderful synth, but it is not built to share its screen in an optimized way, so its picture arrives slowly. It may still show in this app, but it will not be fixed or improved here any more. For SHRUB, please use Steve Duda's own [online editor](https://shrub.audio/editor/), or his [plug-in](https://shrub.audio/plugin/) in your favorite DAW. The older notes about SHRUB on this page are kept as history.
 
+## New in 1.7.21: the FM-1's screen stays visible on a phone
+
+With an older Big Screen firmware, a phone held upright showed a tall yellow message where the FM-1's screen should be. Now the
+message is short, its button is under it, and the **X** closes it for that firmware. The yellow **Get Knobs and Lights** button
+still takes you to the new version. Thanks to dalento for the report. Tested on an emulated phone with a pretend FM-1.
+
 ## New in 1.7.20: SHRUB's knobs move at once
 
 SHRUB sends its whole picture in about 5 seconds, so a knob you turned here used to move on the screen seconds later. Now it moves at once, with its number, and the sound follows.
