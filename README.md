@@ -4,6 +4,8 @@
 
 **See your M-VAVE FM-1's tiny screen as big as you like**, on an Android tablet, phone or TV stick. Free.
 
+Click to download:
+
 <a href="https://github.com/pfkellogg/fm1-big-screen-android/releases/latest/download/FM-1-Mirror-Spyglass-android.apk"><img src="docs/front/android.svg" alt="Click to download: Android" height="72"></a>
 
 Short of space? Take the [small version](https://github.com/pfkellogg/fm1-big-screen-android/releases/latest/download/FM-1-Mirror-Spyglass-android-lite.apk): the same app, and you download the sounds you want later.
