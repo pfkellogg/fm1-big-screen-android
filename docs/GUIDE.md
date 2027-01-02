@@ -27,6 +27,10 @@ Questions, or something not working? Write to me: **pfkellogg@gmail.com**
 
 > **SHRUB is no longer supported (December 30, 2026).** SHRUB is a wonderful synth, but it is not built to share its screen in an optimized way, so its picture arrives slowly. It may still show in this app, but it will not be fixed or improved here any more. For SHRUB, please use Steve Duda's own [online editor](https://shrub.audio/editor/), or his [plug-in](https://shrub.audio/plugin/) in your favorite DAW. The older notes about SHRUB on this page are kept as history.
 
+## New in 1.7.22: SPLFM-MINI1
+
+**SPLFM-MINI1** ([splntrAVdesigns/splfm-mini1](https://github.com/splntrAVdesigns/splfm-mini1)) is a new synth firmware for the FM-1, by SPLNTR. The app now finds the FM-1 when it runs it. Big Screen is already inside that firmware.
+
 ## New in 1.7.21: the FM-1's screen stays visible on a phone
 
 With an older Big Screen firmware, a phone held upright showed a tall yellow message where the FM-1's screen should be. Now the
